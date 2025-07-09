@@ -1,0 +1,67 @@
+import { createBrowserRouter } from 'react-router';
+import HomeLayout from './../Layouts/HomeLayout';
+import Homepage from '../Components/Home/Homepage';
+import AuthLayout from '../Layouts/AuthLayout';
+import Login from '../Components/Common/Auth Pages/Login';
+import Register from '../Components/Common/Auth Pages/register';
+import DashBoardLayouts from '../Layouts/DashBoardLayouts';
+import UserPanel from '../Components/Private/Dashboard/UserPanel';
+import AdminPanel from './../Components/Private/Dashboard/AdminPanel';
+import SellerPanel from './../Components/Private/Dashboard/SellerPanel';
+import UserProfile from '../Components/Private/Dashboard/UserProfile';
+import AddMedicine from '../Components/Private/Dashboard/AddMedicine';
+
+const router = createBrowserRouter([
+  {
+    path: '/',
+    element: <HomeLayout />,
+    children: [
+      {
+        index: true,
+        element: <Homepage />,
+      },
+    ],
+  },
+  {
+    path: '/auth',
+    element: <AuthLayout />,
+    children: [
+      {
+        path: 'login',
+        element: <Login />,
+      },
+      {
+        path: 'register',
+        element: <Register />,
+      },
+    ],
+  },
+  {
+    path: '/dashboard',
+    element: <DashBoardLayouts />,
+    children: [
+      {
+        path: 'user',
+        element: <UserPanel />,
+      },
+      {
+        path: 'user-profile',
+        element: <UserProfile />,
+      },
+      {
+        path: 'admin',
+        element: <AdminPanel />,
+      },
+      {
+        path: 'seller',
+        element: <SellerPanel />,
+      },
+      {
+        path: 'seller/add-medicine',
+        element: <AddMedicine />,
+      },
+    ],
+  },
+]);
+
+export default router;
