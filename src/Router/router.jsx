@@ -11,6 +11,7 @@ import SellerPanel from './../Components/Private/Dashboard/SellerPanel';
 import UserProfile from '../Components/Private/Dashboard/UserProfile';
 import AddMedicine from '../Components/Private/Dashboard/AddMedicine';
 import ManageMedicines from './../Components/Private/Dashboard/ManageMedicines';
+import UpdateMedicine from '../Components/Private/Dashboard/UpdateMedicine';
 
 const router = createBrowserRouter([
   {
@@ -64,6 +65,10 @@ const router = createBrowserRouter([
       {
         path: 'seller/manage-medicines',
         element: <ManageMedicines />,
+      },
+      {
+        path: 'seller/update-medicine/:id',
+        element: <UpdateMedicine />,
       },
     ],
   },
