@@ -10,7 +10,7 @@ import AdminPanel from './../Components/Private/Dashboard/AdminPanel';
 import SellerPanel from './../Components/Private/Dashboard/SellerPanel';
 import UserProfile from '../Components/Private/Dashboard/UserProfile';
 import AddMedicine from '../Components/Private/Dashboard/AddMedicine';
-import ManageMedicines from '../Components/Private/Dashboard/ManageMedicines';
+import ManageMedicines from './../Components/Private/Dashboard/ManageMedicines';
 
 const router = createBrowserRouter([
   {

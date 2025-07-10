@@ -1,8 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import useAuth from '../../Auth/useAuth';
 import useAxiosSecure from '../useAxiosSecure';
-import { queryClient } from './../../Config/queryClient';
-import { Swal } from 'sweetalert2';
+import Swal from 'sweetalert2';
 
 const useSellerMedicines = () => {
   const axiosSecure = useAxiosSecure();
@@ -15,7 +14,6 @@ const useSellerMedicines = () => {
     isLoading: isMedicinesLoading,
     error: medicinesError,
   } = useQuery({
-    // Only run the query if the user and their email are available
     enabled: !!user?.email,
     queryKey: ['sellerMedicines', user?.email],
     queryFn: async () => {
@@ -34,8 +32,6 @@ const useSellerMedicines = () => {
       return data;
     },
     onSuccess: () => {
-      // When an update is successful, invalidate the 'sellerMedicines' query
-      // This tells React Query to automatically refetch the data
       queryClient.invalidateQueries(['sellerMedicines', user?.email]);
       Swal.fire({
         title: 'Updated!',
@@ -62,7 +58,6 @@ const useSellerMedicines = () => {
       return data;
     },
     onSuccess: () => {
-      // Invalidate and refetch to update the UI
       queryClient.invalidateQueries(['sellerMedicines', user?.email]);
       Swal.fire({
         title: 'Deleted!',
