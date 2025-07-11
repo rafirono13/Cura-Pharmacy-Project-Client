@@ -2,14 +2,13 @@ import React, { useState, useMemo } from 'react';
 import { Trash2, Edit, Search, ShieldX, PackageSearch } from 'lucide-react';
 import Swal from 'sweetalert2';
 import useSellerMedicines from '../../../Hooks/Sellers/useSellerMedicine';
+import { Link } from 'react-router';
 
 const ManageMedicines = () => {
-  // --- Hooks ---
   const { medicines, isMedicinesLoading, deleteMedicine, isDeleting } =
     useSellerMedicines();
   const [searchTerm, setSearchTerm] = useState('');
 
-  // --- Event Handlers ---
   const handleDelete = (id, name) => {
     Swal.fire({
       title: 'Are you sure?',
@@ -26,7 +25,6 @@ const ManageMedicines = () => {
     });
   };
 
-  // --- Memoized Filtering ---
   const filteredMedicines = useMemo(() => {
     if (!searchTerm) {
       return medicines;
@@ -39,7 +37,6 @@ const ManageMedicines = () => {
     );
   }, [medicines, searchTerm]);
 
-  // --- Render Logic ---
   if (isMedicinesLoading) {
     return (
       <div className="flex h-full w-full items-center justify-center">
@@ -50,7 +47,6 @@ const ManageMedicines = () => {
 
   return (
     <div className="w-full rounded-2xl bg-white p-4 shadow-lg sm:p-6 md:p-8">
-      {/* --- Header and Search --- */}
       <div className="mb-6 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-3xl font-bold text-gray-800">
@@ -75,10 +71,8 @@ const ManageMedicines = () => {
         </div>
       </div>
 
-      {/* --- Medicines Table --- */}
       <div className="overflow-x-auto rounded-lg border border-gray-200">
         <table className="table w-full">
-          {/* Head */}
           <thead className="bg-gray-50 text-sm text-gray-700 uppercase">
             <tr>
               <th>#</th>
@@ -127,12 +121,13 @@ const ManageMedicines = () => {
                     )}
                   </td>
                   <th className="flex justify-center gap-2">
-                    <button
+                    {/* ✅ FIX: Changed button to a Link */}
+                    <Link
+                      to={`/dashboard/seller/update-medicine/${med._id}`}
                       className="btn btn-ghost btn-xs"
-                      onClick={() => alert('Edit functionality coming soon!')}
                     >
                       <Edit size={16} />
-                    </button>
+                    </Link>
                     <button
                       className="btn text-red-500 btn-ghost btn-xs"
                       onClick={() => handleDelete(med._id, med.name)}
@@ -144,7 +139,6 @@ const ManageMedicines = () => {
                 </tr>
               ))
             ) : (
-              // --- Empty State ---
               <tr>
                 <td colSpan="7" className="py-16 text-center">
                   <div className="flex flex-col items-center justify-center gap-4">
