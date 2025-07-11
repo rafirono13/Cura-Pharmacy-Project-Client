@@ -38,9 +38,9 @@ const AskForAd = () => {
       sellerName: user.displayName,
     };
 
-    // Call the mutation from our hook
+    // Call the mutation from the hook
     submitAd(adPayload).then(() => {
-      reset(); // Reset the form on successful submission
+      reset();
     });
   };
 
