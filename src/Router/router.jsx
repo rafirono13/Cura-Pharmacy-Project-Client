@@ -12,6 +12,7 @@ import UserProfile from '../Components/Private/Dashboard/UserProfile';
 import AddMedicine from '../Components/Private/Dashboard/AddMedicine';
 import ManageMedicines from './../Components/Private/Dashboard/ManageMedicines';
 import UpdateMedicine from '../Components/Private/Dashboard/UpdateMedicine';
+import AskForAd from '../Components/Private/Dashboard/askForAd';
 
 const router = createBrowserRouter([
   {
@@ -69,6 +70,10 @@ const router = createBrowserRouter([
       {
         path: 'seller/update-medicine/:id',
         element: <UpdateMedicine />,
+      },
+      {
+        path: 'seller/ask-for-advertisement',
+        element: <AskForAd />,
       },
     ],
   },
