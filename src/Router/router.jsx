@@ -13,6 +13,7 @@ import AddMedicine from '../Components/Private/Dashboard/AddMedicine';
 import ManageMedicines from './../Components/Private/Dashboard/ManageMedicines';
 import UpdateMedicine from '../Components/Private/Dashboard/UpdateMedicine';
 import AskForAd from '../Components/Private/Dashboard/askForAd';
+import PaymentHistory from '../Components/Private/Dashboard/PaymentHistory';
 
 const router = createBrowserRouter([
   {
@@ -74,6 +75,10 @@ const router = createBrowserRouter([
       {
         path: 'seller/ask-for-advertisement',
         element: <AskForAd />,
+      },
+      {
+        path: 'seller/payment-history',
+        element: <PaymentHistory />,
       },
     ],
   },
