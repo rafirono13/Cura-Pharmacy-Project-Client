@@ -1,66 +1,90 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useNavigate } from 'react-router'; // 1. Import the useNavigate hook
 import { PlusCircle, UploadCloud, Link as LinkIcon } from 'lucide-react';
 import axios from 'axios';
 import Swal from 'sweetalert2';
 import useAuth from '../../../Auth/useAuth';
 import useAddMedicine from '../../../Hooks/Sellers/useAddMedicine';
 
-// --- Configuration ---
-const categories = ['Tablet', 'Syrup', 'Capsule', 'Injection', 'Other'];
+// --- Configuration (Expanded List) ---
+const categories = [
+  'Tablet',
+  'Capsule',
+  'Syrup',
+  'Injection',
+  'Cream',
+  'Ointment',
+  'Gel',
+  'Drops',
+  'Inhaler',
+  'Suppository',
+  'Powder',
+  'Lotion',
+  'Other',
+];
 const image_hosting_api = `https://api.imgbb.com/1/upload?key=${import.meta.env.VITE_IMGBB_API_KEY}`;
 
 // --- Component ---
 const AddMedicine = () => {
-  const [imageInputType, setImageInputType] = useState('file'); // 'file' or 'url'
+  const [imageInputType, setImageInputType] = useState('file');
+  const navigate = useNavigate(); // 2. Initialize the navigate function
 
   const {
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm();
+
+  const watchedCategory = watch('category');
+
   const { addMedicine, isAddingMedicine } = useAddMedicine();
   const { user } = useAuth();
+
+  const handlePriceBlur = (event) => {
+    const value = event.target.value;
+    if (value && !isNaN(value)) {
+      const formattedPrice = parseFloat(value).toFixed(2);
+      setValue('price', formattedPrice, { shouldValidate: true });
+    }
+  };
 
   const handleAddMedicine = async (data) => {
     let imageUrl = '';
 
     try {
-      // Determine the image URL based on the selected input type
       if (imageInputType === 'file') {
         if (!data.imageFile || data.imageFile.length === 0) {
           throw new Error('Please select an image file to upload.');
         }
-        // 1. Upload image to ImgBB
-        console.log('Uploading image file...');
         const formData = new FormData();
         formData.append('image', data.imageFile[0]);
-        // Axios will automatically set the correct 'Content-Type' for FormData.
         const res = await axios.post(image_hosting_api, formData);
 
         if (res.data.success) {
           imageUrl = res.data.data.display_url;
-          console.log('Image uploaded successfully:', imageUrl);
         } else {
           throw new Error('Image hosting service responded with an error.');
         }
       } else {
-        // Use the direct URL provided by the user
         if (!data.imageUrl) {
           throw new Error('Please provide a valid image URL.');
         }
         imageUrl = data.imageUrl;
-        console.log('Using direct image URL:', imageUrl);
       }
 
-      // 2. Prepare the final medicine data object
+      const finalCategory =
+        data.category === 'Other' ? data.customCategory : data.category;
+
       const medicineData = {
         name: data.name,
         genericName: data.genericName,
         shortDescription: data.shortDescription,
         image: imageUrl,
-        category: data.category,
+        category: finalCategory,
         company: data.company,
         massUnit: data.massUnit,
         price: parseFloat(data.price),
@@ -69,16 +93,15 @@ const AddMedicine = () => {
         sellerName: user?.displayName,
       };
 
-      // 3. Call the mutation to save data
+      // Await the mutation to complete. The hook handles the Swal notification.
       await addMedicine(medicineData);
-      reset(); // Clear form
+      reset();
+      // 3. Navigate to the manage page after a successful submission
+      navigate('/dashboard/seller/manage-medicines');
     } catch (error) {
+      // The useAddMedicine hook already shows a Swal for errors.
+      // We just log the error here for debugging purposes.
       console.error('Failed to add medicine:', error);
-      Swal.fire({
-        title: 'Operation Failed!',
-        text: error.message || 'Could not add the medicine. Please try again.',
-        icon: 'error',
-      });
     }
   };
 
@@ -92,7 +115,7 @@ const AddMedicine = () => {
       </p>
 
       <form onSubmit={handleSubmit(handleAddMedicine)} className="space-y-6">
-        {/* --- 2-COLUMN GRID FOR STANDARD INPUTS --- */}
+        {/* --- FORM FIELDS (No changes here) --- */}
         <div className="grid grid-cols-1 gap-x-6 gap-y-6 md:grid-cols-2">
           {/* Item Name */}
           <div className="form-control">
@@ -152,6 +175,28 @@ const AddMedicine = () => {
             )}
           </div>
 
+          {watchedCategory === 'Other' && (
+            <div className="form-control">
+              <label className="label font-medium text-gray-700">
+                Please Specify Category
+              </label>
+              <input
+                type="text"
+                placeholder="e.g., Spray, Patch"
+                className="input-bordered input w-full focus:border-lime-400 focus:ring-lime-400"
+                {...register('customCategory', {
+                  required:
+                    'Custom category is required when "Other" is selected',
+                })}
+              />
+              {errors.customCategory && (
+                <p className="mt-1 text-sm text-red-500">
+                  {errors.customCategory.message}
+                </p>
+              )}
+            </div>
+          )}
+
           {/* Company */}
           <div className="form-control">
             <label className="label font-medium text-gray-700">Company</label>
@@ -200,6 +245,7 @@ const AddMedicine = () => {
                 required: 'Price is required',
                 valueAsNumber: true,
               })}
+              onBlur={handlePriceBlur}
             />
             {errors.price && (
               <p className="mt-1 text-sm text-red-500">
@@ -208,21 +254,29 @@ const AddMedicine = () => {
             )}
           </div>
 
-          {/* Discount Percentage - Spanning full width in the grid for emphasis */}
+          {/* Discount Percentage */}
           <div className="form-control md:col-span-2">
             <label className="label font-medium text-gray-700">
               Discount (%)
             </label>
             <input
               type="number"
-              defaultValue="0"
+              placeholder="0"
               className="input-bordered input w-full focus:border-lime-400 focus:ring-lime-400"
-              {...register('discount', { valueAsNumber: true })}
+              {...register('discount', {
+                valueAsNumber: true,
+                min: { value: 0, message: 'Discount cannot be negative.' },
+                max: { value: 100, message: 'Discount cannot exceed 100.' },
+              })}
             />
+            {errors.discount && (
+              <p className="mt-1 text-sm text-red-500">
+                {errors.discount.message}
+              </p>
+            )}
           </div>
         </div>
 
-        {/* --- FULL-WIDTH FIELD FOR DESCRIPTION --- */}
         <div className="form-control">
           <label className="label font-medium text-gray-700">
             Short Description
@@ -241,12 +295,10 @@ const AddMedicine = () => {
           )}
         </div>
 
-        {/* --- IMAGE UPLOAD SECTION --- */}
         <div className="form-control space-y-4">
           <label className="label font-medium text-gray-700">
             Medicine Image
           </label>
-          {/* Toggle Buttons */}
           <div className="join grid grid-cols-2">
             <button
               type="button"
@@ -264,7 +316,6 @@ const AddMedicine = () => {
             </button>
           </div>
 
-          {/* Conditional Inputs */}
           {imageInputType === 'file' ? (
             <div>
               <input
@@ -309,7 +360,6 @@ const AddMedicine = () => {
           )}
         </div>
 
-        {/* --- SUBMIT BUTTON --- */}
         <div className="form-control pt-4">
           <button
             type="submit"

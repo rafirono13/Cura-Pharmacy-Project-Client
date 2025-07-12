@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useParams, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -7,8 +7,22 @@ import useSellerMedicines from '../../../Hooks/Sellers/useSellerMedicine';
 import { Edit, Loader2 } from 'lucide-react';
 import Swal from 'sweetalert2';
 
-// Configuration can be moved to a shared config file
-const categories = ['Tablet', 'Syrup', 'Capsule', 'Injection', 'Other'];
+// --- Configuration (Expanded & Shared List) ---
+const categories = [
+  'Tablet',
+  'Capsule',
+  'Syrup',
+  'Injection',
+  'Cream',
+  'Ointment',
+  'Gel',
+  'Drops',
+  'Inhaler',
+  'Suppository',
+  'Powder',
+  'Lotion',
+  'Other',
+];
 
 const UpdateMedicine = () => {
   const { id } = useParams();
@@ -16,37 +30,70 @@ const UpdateMedicine = () => {
   const axiosSecure = useAxiosSecure();
   const { updateMedicine, isUpdating } = useSellerMedicines();
 
+  const [isInitiallyCustom, setIsInitiallyCustom] = useState(false);
+
   const {
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm();
 
-  // Fetch the specific medicine's data
+  const watchedCategory = watch('category');
+
+  const handlePriceBlur = (event) => {
+    const value = event.target.value;
+    if (value && !isNaN(value)) {
+      const formattedPrice = parseFloat(value).toFixed(2);
+      setValue('price', formattedPrice, { shouldValidate: true });
+    }
+  };
+
   const { data: medicineData, isLoading: isMedicineLoading } = useQuery({
     queryKey: ['medicine', id],
     queryFn: async () => {
       const { data } = await axiosSecure.get(`/medicines/${id}`);
       return data;
     },
-    enabled: !!id, // Only run query if ID exists
+    enabled: !!id,
   });
 
-  // Pre-populate the form once data is fetched
   useEffect(() => {
     if (medicineData) {
-      reset(medicineData);
+      const isStandardCategory = categories.includes(medicineData.category);
+
+      const formattedData = {
+        ...medicineData,
+        price: medicineData.price
+          ? parseFloat(medicineData.price).toFixed(2)
+          : '',
+      };
+
+      if (isStandardCategory) {
+        reset(formattedData);
+        setIsInitiallyCustom(false);
+      } else {
+        reset({
+          ...formattedData,
+          category: 'Other',
+          customCategory: medicineData.category,
+        });
+        setIsInitiallyCustom(true);
+      }
     }
   }, [medicineData, reset]);
 
   const handleUpdateMedicine = async (data) => {
-    // We only send the fields that can be changed.
+    const finalCategory =
+      data.category === 'Other' ? data.customCategory : data.category;
+
     const updatedData = {
       name: data.name,
       genericName: data.genericName,
       shortDescription: data.shortDescription,
-      category: data.category,
+      category: finalCategory,
       company: data.company,
       massUnit: data.massUnit,
       price: parseFloat(data.price),
@@ -55,7 +102,7 @@ const UpdateMedicine = () => {
 
     try {
       await updateMedicine({ id, updatedData });
-      navigate('/dashboard/seller/manage-medicines'); // Redirect after success
+      navigate('/dashboard/seller/manage-medicines');
     } catch (error) {
       console.error('Update failed:', error);
       Swal.fire({
@@ -138,6 +185,28 @@ const UpdateMedicine = () => {
               </p>
             )}
           </div>
+
+          {(watchedCategory === 'Other' || isInitiallyCustom) && (
+            <div className="form-control">
+              <label className="label font-medium text-gray-700">
+                Please Specify Category
+              </label>
+              <input
+                type="text"
+                className="input-bordered input w-full"
+                {...register('customCategory', {
+                  required:
+                    'Custom category is required when "Other" is selected',
+                })}
+              />
+              {errors.customCategory && (
+                <p className="mt-1 text-sm text-red-500">
+                  {errors.customCategory.message}
+                </p>
+              )}
+            </div>
+          )}
+
           {/* Company */}
           <div className="form-control">
             <label className="label font-medium text-gray-700">Company</label>
@@ -181,6 +250,7 @@ const UpdateMedicine = () => {
                 required: 'Price is required',
                 valueAsNumber: true,
               })}
+              onBlur={handlePriceBlur}
             />
             {errors.price && (
               <p className="mt-1 text-sm text-red-500">
@@ -195,9 +265,19 @@ const UpdateMedicine = () => {
             </label>
             <input
               type="number"
-              className="input-bordered input w-full"
-              {...register('discount', { valueAsNumber: true })}
+              placeholder="0"
+              className="input-bordered input w-full focus:border-lime-400 focus:ring-lime-400"
+              {...register('discount', {
+                valueAsNumber: true,
+                min: { value: 0, message: 'Discount cannot be negative.' },
+                max: { value: 100, message: 'Discount cannot exceed 100.' },
+              })}
             />
+            {errors.discount && (
+              <p className="mt-1 text-sm text-red-500">
+                {errors.discount.message}
+              </p>
+            )}
           </div>
         </div>
         {/* Short Description */}

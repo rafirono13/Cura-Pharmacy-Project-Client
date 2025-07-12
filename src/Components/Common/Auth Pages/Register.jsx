@@ -3,16 +3,21 @@ import { useForm } from 'react-hook-form';
 import {
   MdPerson,
   MdEmail,
-  MdImage,
   MdLock,
   MdPersonAdd,
   MdLogin,
+  MdUpload,
+  MdImage,
 } from 'react-icons/md';
 import { FcGoogle } from 'react-icons/fc';
-import { FaGithub } from 'react-icons/fa';
+import { FaGithub, FaUserCircle, FaLink } from 'react-icons/fa';
 import { Link, useNavigate } from 'react-router';
+import axios from 'axios';
 import useAuth from './../../../Auth/useAuth';
 import useSaveUser from '../../../Hooks/useSaveUser';
+
+// --- Configuration ---
+const image_hosting_api = `https://api.imgbb.com/1/upload?key=${import.meta.env.VITE_IMGBB_API_KEY}`;
 
 const Register = () => {
   const { createUser, updateUserProfile, googleSignIn, githubSignIn, user } =
@@ -24,26 +29,69 @@ const Register = () => {
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors },
   } = useForm();
-  const [registerError, setRegisterError] = useState('');
 
-  const password = watch('password', '');
+  const [registerError, setRegisterError] = useState('');
+  const [photoURL, setPhotoURL] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
+  const [imageInputType, setImageInputType] = useState('file'); // 'file' or 'url'
+
+  // Watch for changes to update the preview
+  const avatarFile = watch('avatarFile');
+  const imageUrlValue = watch('photoURL');
+
+  useEffect(() => {
+    if (imageInputType === 'file' && avatarFile && avatarFile.length > 0) {
+      const file = avatarFile[0];
+      const tempUrl = URL.createObjectURL(file);
+      setPhotoURL(tempUrl);
+      // Clean up the temporary URL when the component unmounts or the file changes
+      return () => URL.revokeObjectURL(tempUrl);
+    } else if (imageInputType === 'url' && imageUrlValue) {
+      setPhotoURL(imageUrlValue);
+    }
+  }, [avatarFile, imageUrlValue, imageInputType]);
 
   const handleRegister = async (data) => {
     setRegisterError('');
-    console.log('Register Data:', data);
+    let finalPhotoURL = '';
+
     try {
-      // Creating User
+      // --- 1. Handle Image Upload or URL ---
+      if (imageInputType === 'file') {
+        if (!data.avatarFile || data.avatarFile.length === 0) {
+          throw new Error('Please select an image file to upload.');
+        }
+        setIsUploading(true);
+        const formData = new FormData();
+        formData.append('image', data.avatarFile[0]);
+        const res = await axios.post(image_hosting_api, formData);
+        setIsUploading(false);
+        if (res.data.success) {
+          finalPhotoURL = res.data.data.display_url;
+        } else {
+          throw new Error('Image upload failed. Please try another image.');
+        }
+      } else {
+        if (!data.photoURL) {
+          throw new Error('Please provide a valid image URL.');
+        }
+        finalPhotoURL = data.photoURL;
+      }
+
+      // --- 2. Create Firebase User ---
       const result = await createUser(data.email, data.password);
-      console.log('Firebase user created:', result.user);
-      // Updating User Profile
-      await updateUserProfile(data.username, data.photoURL);
-      // Saving User info to DB
+
+      // --- 3. Update Firebase Profile ---
+      await updateUserProfile(data.username, finalPhotoURL);
+
+      // --- 4. Save User to Database ---
       const userDataToSave = {
         username: data.username,
         email: data.email,
-        photoURL: data.photoURL,
+        photoURL: finalPhotoURL,
         role: data.role,
         uid: result.user.uid,
         creationTime: result.user.metadata.creationTime,
@@ -51,16 +99,23 @@ const Register = () => {
       };
       await saveUser(userDataToSave);
     } catch (error) {
-      setRegisterError(error.message);
+      setIsUploading(false);
+      if (error.code === 'auth/email-already-in-use') {
+        setRegisterError('This email is already registered. Please log in.');
+      } else {
+        setRegisterError(
+          error.message || 'Registration failed. Please try again.',
+        );
+      }
+      console.error('Registration Error:', error);
     }
   };
 
-  const handleGoogleSignIn = async () => {
+  const handleSocialSignIn = async (provider) => {
     setRegisterError('');
     try {
-      const result = await googleSignIn();
+      const result = await provider();
       const user = result.user;
-
       const userData = {
         username: user.displayName,
         email: user.email,
@@ -70,57 +125,45 @@ const Register = () => {
         creationTime: user.metadata.creationTime,
         lastSignInTime: user.metadata.lastSignInTime,
       };
-
       await saveUser(userData);
     } catch (error) {
       setRegisterError(error.message);
-      console.error('Google Sign-In Error:', error);
-    }
-  };
-
-  const handleGitHubSignIn = async () => {
-    setRegisterError('');
-    console.log('GitHub Sign-In Clicked (from Register)');
-    try {
-      const result = await githubSignIn();
-      const user = result.user;
-
-      const userData = {
-        username: user.displayName,
-        email: user.email,
-        photoURL: user.photoURL,
-        uid: user.uid,
-        role: 'user',
-        creationTime: user.metadata.creationTime,
-        lastSignInTime: user.metadata.lastSignInTime,
-      };
-
-      await saveUser(userData);
-    } catch (error) {
-      setRegisterError(error.message);
-      console.error('GitHub Sign-In Error:', error);
+      console.error('Social Sign-In Error:', error);
     }
   };
 
   useEffect(() => {
-    // If the user object exists, it means onAuthStateChanged has fired
-    // and the user is successfully logged in.
     if (user) {
-      // Now it's safe to navigate.
       navigate('/');
     }
   }, [user, navigate]);
+
+  const password = watch('password', '');
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200 p-4">
       <div className="card w-full max-w-2xl overflow-hidden rounded-xl bg-white shadow-2xl lg:max-w-3xl">
         <div className="card-body p-8">
-          <h2 className="mb-8 text-center text-4xl font-extrabold tracking-tight text-gray-800">
-            Register
+          <h2 className="mb-4 text-center text-4xl font-extrabold tracking-tight text-gray-800">
+            Create Your Account
           </h2>
+
+          {/* --- Avatar Preview --- */}
+          <div className="form-control flex items-center justify-center">
+            <div className="avatar p-3">
+              <div className="w-32 rounded-full ring-4 ring-lime-300 ring-offset-2 ring-offset-base-100">
+                {photoURL ? (
+                  <img src={photoURL} alt="Avatar Preview" />
+                ) : (
+                  <FaUserCircle className="h-full w-full text-gray-300" />
+                )}
+              </div>
+            </div>
+          </div>
+
           <form onSubmit={handleSubmit(handleRegister)} className="space-y-6">
             <div className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
-              {/* Username Field */}
+              {/* --- Standard Inputs --- */}
               <div className="form-control">
                 <label className="label">
                   <span className="label-text flex items-center gap-2 font-medium text-gray-700">
@@ -130,7 +173,7 @@ const Register = () => {
                 <input
                   type="text"
                   placeholder="Choose a username"
-                  className="input-bordered input w-full rounded-lg text-gray-800 transition-all duration-300 ease-in-out focus:border-[#CCD5AE] focus:ring-2 focus:ring-[#CCD5AE] focus:outline-none"
+                  className="input-bordered input w-full rounded-lg text-gray-800 focus:border-[#CCD5AE] focus:ring-2 focus:ring-[#CCD5AE]"
                   {...register('username', {
                     required: 'Username is required',
                   })}
@@ -142,7 +185,6 @@ const Register = () => {
                 )}
               </div>
 
-              {/* Email Field */}
               <div className="form-control">
                 <label className="label">
                   <span className="label-text flex items-center gap-2 font-medium text-gray-700">
@@ -152,7 +194,7 @@ const Register = () => {
                 <input
                   type="email"
                   placeholder="your.email@example.com"
-                  className="input-bordered input w-full rounded-lg text-gray-800 transition-all duration-300 ease-in-out focus:border-[#CCD5AE] focus:ring-2 focus:ring-[#CCD5AE] focus:outline-none"
+                  className="input-bordered input w-full rounded-lg text-gray-800 focus:border-[#CCD5AE] focus:ring-2 focus:ring-[#CCD5AE]"
                   {...register('email', { required: 'Email is required' })}
                 />
                 {errors.email && (
@@ -162,29 +204,6 @@ const Register = () => {
                 )}
               </div>
 
-              {/* Photo URL Field */}
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text flex items-center gap-2 font-medium text-gray-700">
-                    <MdImage className="text-xl text-lime-600" /> Photo URL
-                  </span>
-                </label>
-                <input
-                  type="url"
-                  placeholder="https://example.com/your-photo.jpg"
-                  className="input-bordered input w-full rounded-lg text-gray-800 transition-all duration-300 ease-in-out focus:border-[#CCD5AE] focus:ring-2 focus:ring-[#CCD5AE] focus:outline-none"
-                  {...register('photoURL', {
-                    required: 'Photo URL is required',
-                  })}
-                />
-                {errors.photoURL && (
-                  <p className="mt-1 text-sm text-red-500">
-                    {errors.photoURL.message}
-                  </p>
-                )}
-              </div>
-
-              {/* Password Field */}
               <div className="form-control">
                 <label className="label">
                   <span className="label-text flex items-center gap-2 font-medium text-gray-700">
@@ -194,7 +213,7 @@ const Register = () => {
                 <input
                   type="password"
                   placeholder="••••••••"
-                  className="input-bordered input w-full rounded-lg text-gray-800 transition-all duration-300 ease-in-out focus:border-[#CCD5AE] focus:ring-2 focus:ring-[#CCD5AE] focus:outline-none"
+                  className="input-bordered input w-full rounded-lg text-gray-800 focus:border-[#CCD5AE] focus:ring-2 focus:ring-[#CCD5AE]"
                   {...register('password', {
                     required: 'Password is required',
                     minLength: {
@@ -204,7 +223,7 @@ const Register = () => {
                     pattern: {
                       value: /^(?=.*[A-Z])(?=.*[!@#$&*])(?=.*[0-9]).{6,}$/,
                       message:
-                        'Password must have at least one uppercase letter, one number, and one special character.',
+                        'Must include uppercase, number, and special character.',
                     },
                   })}
                 />
@@ -215,7 +234,6 @@ const Register = () => {
                 )}
               </div>
 
-              {/* Confirm Password Field */}
               <div className="form-control">
                 <label className="label">
                   <span className="label-text flex items-center gap-2 font-medium text-gray-700">
@@ -226,7 +244,7 @@ const Register = () => {
                 <input
                   type="password"
                   placeholder="••••••••"
-                  className="input-bordered input w-full rounded-lg text-gray-800 transition-all duration-300 ease-in-out focus:border-[#CCD5AE] focus:ring-2 focus:ring-[#CCD5AE] focus:outline-none"
+                  className="input-bordered input w-full rounded-lg text-gray-800 focus:border-[#CCD5AE] focus:ring-2 focus:ring-[#CCD5AE]"
                   {...register('confirmPassword', {
                     required: 'Please confirm your password',
                     validate: (value) =>
@@ -240,8 +258,76 @@ const Register = () => {
                 )}
               </div>
 
-              {/* Role Selection */}
-              <div className="form-control">
+              {/* --- Image Input Section --- */}
+              <div className="form-control space-y-4 md:col-span-2">
+                <label className="label font-medium text-gray-700">
+                  <MdImage className="text-xl text-lime-600" /> Profile Picture
+                </label>
+                <div className="join grid grid-cols-2">
+                  <button
+                    type="button"
+                    className={`btn join-item ${imageInputType === 'file' ? 'btn-active' : ''}`}
+                    onClick={() => setImageInputType('file')}
+                  >
+                    <MdUpload size={16} /> Upload File
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn join-item ${imageInputType === 'url' ? 'btn-active' : ''}`}
+                    onClick={() => setImageInputType('url')}
+                  >
+                    <FaLink size={16} /> Use URL
+                  </button>
+                </div>
+
+                {imageInputType === 'file' ? (
+                  <div>
+                    <input
+                      type="file"
+                      className="file-input-bordered file-input w-full focus:border-lime-400 focus:ring-lime-400"
+                      accept="image/png, image/jpeg, image/jpg"
+                      {...register('avatarFile', {
+                        required:
+                          imageInputType === 'file'
+                            ? 'A profile picture is required.'
+                            : false,
+                      })}
+                    />
+                    {errors.avatarFile && (
+                      <p className="mt-1 text-sm text-red-500">
+                        {errors.avatarFile.message}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div>
+                    <input
+                      type="url"
+                      placeholder="https://example.com/your-photo.jpg"
+                      className="input-bordered input w-full focus:border-lime-400 focus:ring-lime-400"
+                      {...register('photoURL', {
+                        required:
+                          imageInputType === 'url'
+                            ? 'An image URL is required.'
+                            : false,
+                        pattern: {
+                          value:
+                            /^(https?:\/\/.*\.(?:png|jpg|jpeg|gif|webp))$/i,
+                          message: 'Please enter a valid image URL.',
+                        },
+                      })}
+                    />
+                    {errors.photoURL && (
+                      <p className="mt-1 text-sm text-red-500">
+                        {errors.photoURL.message}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* --- Role Selection --- */}
+              <div className="form-control md:col-span-2">
                 <label className="label">
                   <span className="label-text flex items-center gap-2 font-medium text-gray-700">
                     <MdPersonAdd className="text-xl text-lime-600" /> Select
@@ -249,7 +335,7 @@ const Register = () => {
                   </span>
                 </label>
                 <select
-                  className="select-bordered select w-full rounded-lg text-gray-800 transition-all duration-300 ease-in-out focus:border-[#CCD5AE] focus:ring-2 focus:ring-[#CCD5AE] focus:outline-none"
+                  className="select-bordered select w-full rounded-lg text-gray-800 focus:border-[#CCD5AE] focus:ring-2 focus:ring-[#CCD5AE]"
                   {...register('role', { required: 'Role is required' })}
                   defaultValue="user"
                 >
@@ -262,9 +348,8 @@ const Register = () => {
                   </p>
                 )}
               </div>
-            </div>{' '}
-            {/* End of grid container */}
-            {/* Display registration error (full width below grid) */}
+            </div>
+
             {registerError && (
               <div
                 role="alert"
@@ -273,14 +358,23 @@ const Register = () => {
                 <span>{registerError}</span>
               </div>
             )}
-            {/* Register Button */}
+
             <div className="form-control mt-6">
               <button
                 type="submit"
-                disabled={isSavingUser}
-                className="btn btn-block transform rounded-lg border-none bg-lime-300 text-lg font-bold text-gray-900 transition-all duration-300 ease-in-out hover:scale-105 hover:bg-[#E9EDC9]"
+                disabled={isSavingUser || isUploading}
+                className="btn btn-block transform rounded-lg border-none bg-lime-300 text-lg font-bold text-gray-900 transition-all hover:scale-105 hover:bg-[#E9EDC9] disabled:cursor-not-allowed disabled:bg-gray-400"
               >
-                <MdLogin className="text-2xl" /> Register
+                {isUploading ? (
+                  <span className="loading loading-spinner"></span>
+                ) : (
+                  <MdLogin className="text-2xl" />
+                )}
+                {isUploading
+                  ? 'Uploading...'
+                  : isSavingUser
+                    ? 'Saving Profile...'
+                    : 'Register'}
               </button>
             </div>
           </form>
@@ -289,17 +383,16 @@ const Register = () => {
             OR CONTINUE WITH
           </div>
 
-          {/* Social Login/Signup */}
           <div className="space-y-4">
             <button
-              onClick={handleGoogleSignIn}
-              className="btn flex btn-block transform items-center gap-3 rounded-lg border-gray-300 font-medium text-gray-700 transition-all duration-300 ease-in-out btn-outline hover:scale-105 hover:border-gray-400 hover:bg-gray-50"
+              onClick={() => handleSocialSignIn(googleSignIn)}
+              className="btn btn-block transform items-center gap-3 rounded-lg border-gray-300 font-medium text-gray-700 transition-all btn-outline hover:scale-105 hover:border-gray-400 hover:bg-gray-50"
             >
               <FcGoogle className="text-2xl" /> Google
             </button>
             <button
-              onClick={handleGitHubSignIn}
-              className="btn flex btn-block transform items-center gap-3 rounded-lg border-gray-300 font-medium text-gray-700 transition-all duration-300 ease-in-out btn-outline hover:scale-105 hover:border-gray-400 hover:bg-gray-50"
+              onClick={() => handleSocialSignIn(githubSignIn)}
+              className="btn btn-block transform items-center gap-3 rounded-lg border-gray-300 font-medium text-gray-700 transition-all btn-outline hover:scale-105 hover:border-gray-400 hover:bg-gray-50"
             >
               <FaGithub className="text-2xl" /> GitHub
             </button>
