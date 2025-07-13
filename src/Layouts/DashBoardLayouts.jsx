@@ -77,7 +77,7 @@ const DashBoardLayouts = () => {
         <BarChart2 className="h-4 w-4" /> Sales Report
       </NavLink>
       <NavLink
-        to="/dashboard/admin/manage-banner"
+        to="/dashboard/admin/manage-banners"
         className={({ isActive }) =>
           `${baseLinkStyle} ${isActive ? activeLinkStyle : ''}`
         }

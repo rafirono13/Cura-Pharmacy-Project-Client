@@ -14,6 +14,8 @@ import ManageMedicines from './../Components/Private/Dashboard/ManageMedicines';
 import UpdateMedicine from '../Components/Private/Dashboard/UpdateMedicine';
 import AskForAd from '../Components/Private/Dashboard/askForAd';
 import PaymentHistory from '../Components/Private/Dashboard/PaymentHistory';
+import ManageBanners from '../Components/Private/Dashboard/Admin/ManageBanners';
+import ManageCategory from '../Components/Private/Dashboard/Admin/ManageCategory';
 
 const router = createBrowserRouter([
   {
@@ -53,13 +55,21 @@ const router = createBrowserRouter([
         element: <UserProfile />,
       },
       {
-        path: 'admin',
-        element: <AdminPanel />,
+        path: 'admin/manage-banners',
+        element: <ManageBanners></ManageBanners>,
       },
       {
-        path: 'seller',
-        element: <SellerPanel />,
+        path: 'admin/manage-category',
+        element: <ManageCategory />,
       },
+      // {
+      //   path: 'admin',
+      //   element: <AdminPanel />,
+      // },
+      // {
+      //   path: 'seller',
+      //   element: <SellerPanel />,
+      // },
       {
         path: 'seller/add-medicine',
         element: <AddMedicine />,
