@@ -10,39 +10,37 @@ const useSellerMedicines = () => {
   const { role, isRoleLoading } = useUserRole();
   const queryClient = useQueryClient();
 
-  // Fetch Medicines based on role
+  // Fetch Medicines based on the LOGGED-IN user's email, regardless of role.
   const {
     data: medicines = [],
     isLoading: isMedicinesLoading,
     error: medicinesError,
   } = useQuery({
-    enabled: !authLoading && !!user?.email && !isRoleLoading,
-    queryKey: ['medicines', user?.email, role],
+    // ✅ The Fix: We removed the role dependency. This query now ALWAYS fetches for the logged-in user.
+    enabled: !authLoading && !!user?.email,
+    queryKey: ['my-medicines', user?.email], // Changed queryKey to be more specific
     queryFn: async () => {
       if (!user?.email) return [];
-      let url = '/medicines';
-      if (role === 'seller') {
-        url = `/medicines?sellerEmail=${user.email}`;
-      }
-      console.log(`Fetching medicines for ${role} from URL: ${url}`);
+      // This URL now correctly fetches only the medicines for the currently authenticated user.
+      const url = `/medicines?sellerEmail=${user.email}`;
+      console.log(`Fetching personal medicines from URL: ${url}`);
       const { data } = await axiosSecure.get(url);
       return data;
     },
   });
 
-  // --- Update a Medicine ---
+  // --- Update a Medicine (No changes needed) ---
   const { mutateAsync: updateMedicine, isPending: isUpdating } = useMutation({
     mutationFn: async ({ id, updatedData }) => {
       const { data } = await axiosSecure.patch(`/medicines/${id}`, updatedData);
       return data;
     },
     onSuccess: (data, { id }) => {
+      // This invalidation is now simpler and more accurate.
       queryClient.invalidateQueries({
-        queryKey: ['medicines', user?.email, role],
+        queryKey: ['my-medicines', user?.email],
       });
-
       queryClient.invalidateQueries({ queryKey: ['medicine', id] });
-
       Swal.fire({
         title: 'Updated!',
         text: 'The medicine has been updated successfully.',
@@ -91,7 +89,7 @@ const useSellerMedicines = () => {
 
   return {
     medicines,
-    isLoading: authLoading || isRoleLoading || isMedicinesLoading,
+    isLoading: authLoading || isMedicinesLoading,
     medicinesError,
     updateMedicine,
     isUpdating,

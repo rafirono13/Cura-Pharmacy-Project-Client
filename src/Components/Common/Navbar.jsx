@@ -160,9 +160,11 @@ const Navbar = () => {
       <div className="navbar-end flex items-center gap-3">
         {/* Cart icon for desktop */}
         <div className="hidden lg:block">
-          <button className="btn btn-circle btn-ghost hover:bg-[#E9EDC9]">
-            <ShoppingCart className="h-5 w-5" />
-          </button>
+          <Link to="/cart">
+            <button className="btn btn-circle btn-ghost hover:bg-[#E9EDC9]">
+              <ShoppingCart className="h-5 w-5" />
+            </button>
+          </Link>
         </div>
 
         {/* Conditional User Section */}

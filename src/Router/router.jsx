@@ -17,6 +17,9 @@ import PaymentHistory from '../Components/Private/Dashboard/PaymentHistory';
 import ManageBanners from '../Components/Private/Dashboard/Admin/ManageBanners';
 import ManageCategory from '../Components/Private/Dashboard/Admin/ManageCategory';
 import Shop from '../Components/Custom/Shop';
+import Cart from '../Components/Custom/Cart';
+import Checkout from '../Components/Custom/Checkout';
+import Invoice from '../Components/Custom/Invoice';
 
 const router = createBrowserRouter([
   {
@@ -30,6 +33,18 @@ const router = createBrowserRouter([
       {
         path: 'shop',
         element: <Shop />,
+      },
+      {
+        path: 'cart',
+        element: <Cart />,
+      },
+      {
+        path: 'checkout',
+        element: <Checkout />,
+      },
+      {
+        path: 'invoice/:transactionId',
+        element: <Invoice />,
       },
     ],
   },

@@ -27,6 +27,7 @@ const useCart = () => {
         name: medicine.name,
         price: medicine.price,
         company: medicine.company,
+        sellerEmail: medicine.sellerEmail,
       };
       const { data } = await axiosSecure.post('/cart', cartItem);
       return data;
