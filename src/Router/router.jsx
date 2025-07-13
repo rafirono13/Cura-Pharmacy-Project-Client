@@ -20,6 +20,8 @@ import Shop from '../Components/Custom/Shop';
 import Cart from '../Components/Custom/Cart';
 import Checkout from '../Components/Custom/Checkout';
 import Invoice from '../Components/Custom/Invoice';
+import ManageAllMedicines from '../Components/Private/Dashboard/Admin/ManageAllMedicines';
+import ManageUsers from '../Components/Private/Dashboard/Admin/ManageUsers';
 
 const router = createBrowserRouter([
   {
@@ -75,12 +77,20 @@ const router = createBrowserRouter([
         element: <UserProfile />,
       },
       {
+        path: 'admin/manage-users',
+        element: <ManageUsers />,
+      },
+      {
         path: 'admin/manage-banners',
         element: <ManageBanners></ManageBanners>,
       },
       {
         path: 'admin/manage-category',
         element: <ManageCategory />,
+      },
+      {
+        path: 'admin/manage-all-medicines',
+        element: <ManageAllMedicines />,
       },
       // {
       //   path: 'admin',

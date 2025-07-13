@@ -12,6 +12,7 @@ import {
   UserCog,
   ShieldCheck,
   Package,
+  PackageSearch,
 } from 'lucide-react';
 import { useState } from 'react';
 import logo from '../assets/Logo.png';
@@ -59,6 +60,14 @@ const DashBoardLayouts = () => {
         }
       >
         <Package className="h-4 w-4" /> Manage Category
+      </NavLink>
+      <NavLink
+        to="/dashboard/admin/manage-all-medicines"
+        className={({ isActive }) =>
+          `${baseLinkStyle} ${isActive ? activeLinkStyle : ''}`
+        }
+      >
+        <PackageSearch className="h-4 w-4" /> Manage Medicines
       </NavLink>
       <NavLink
         to="/dashboard/admin/payment-management"
