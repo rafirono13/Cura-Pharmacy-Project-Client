@@ -16,6 +16,7 @@ import AskForAd from '../Components/Private/Dashboard/askForAd';
 import PaymentHistory from '../Components/Private/Dashboard/PaymentHistory';
 import ManageBanners from '../Components/Private/Dashboard/Admin/ManageBanners';
 import ManageCategory from '../Components/Private/Dashboard/Admin/ManageCategory';
+import Shop from '../Components/Custom/Shop';
 
 const router = createBrowserRouter([
   {
@@ -25,6 +26,10 @@ const router = createBrowserRouter([
       {
         index: true,
         element: <Homepage />,
+      },
+      {
+        path: 'shop',
+        element: <Shop />,
       },
     ],
   },
