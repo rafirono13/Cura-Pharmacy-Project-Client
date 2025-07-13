@@ -1,13 +1,23 @@
 import React, { useState, useMemo } from 'react';
 import { Search, ShoppingCart, Eye } from 'lucide-react';
 import useAllMedicines from '../../Hooks/Public/useAllMedicines';
+import { useNavigate } from 'react-router';
+import useCart from '../../Hooks/useCart';
+import useAuth from '../../Auth/useAuth';
 
 const Shop = () => {
   const { medicines, isMedicinesLoading } = useAllMedicines();
   const [searchTerm, setSearchTerm] = useState('');
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { addToCart, isAddingToCart } = useCart();
 
   const handleAddToCart = (medicine) => {
-    alert(`${medicine.name} has been added to your cart!`);
+    if (!user) {
+      navigate('/auth/login');
+      return;
+    }
+    addToCart(medicine);
   };
 
   const filteredMedicines = useMemo(() => {
@@ -82,9 +92,11 @@ const Shop = () => {
                 </button>
                 <button
                   onClick={() => handleAddToCart(med)}
+                  disabled={isAddingToCart}
                   className="btn bg-lime-300 text-gray-900 btn-sm btn-primary hover:bg-lime-400"
                 >
-                  <ShoppingCart size={16} /> Add to Cart
+                  <ShoppingCart size={16} />
+                  {isAddingToCart ? ' Adding...' : 'Add to Cart'}
                 </button>
               </div>
             </div>

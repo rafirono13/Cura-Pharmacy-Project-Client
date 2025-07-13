@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import useAxiosSecure from './useAxiosSecure';
 import Swal from 'sweetalert2';
+import useAuth from '../Auth/useAuth';
 
 const useCart = () => {
   const axiosSecure = useAxiosSecure();
@@ -53,5 +54,55 @@ const useCart = () => {
       });
     },
   });
+
+  // another mutataion for updating item quantity
+  const { mutateAsync: updateQuantity, isPending: isUpdatingQuantity } =
+    useMutation({
+      mutationFn: async ({ medicineId, quantity }) => {
+        const { data } = await axiosSecure.patch(`/cart/update-quantity`, {
+          userEmail: user.email,
+          medicineId,
+          quantity,
+        });
+        return data;
+      },
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['cart', user?.email] });
+      },
+    });
+
+  // mutatation to remove the item from the cart
+  const { mutateAsync: removeFromCart, isPending: isRemovingFromCart } =
+    useMutation({
+      mutationFn: async (medicineId) => {
+        const { data } = await axiosSecure.delete(`cart/item`, {
+          data: { userEmail: user.email, medicineId },
+        });
+        return data;
+      },
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['cart', user?.email] });
+        Swal.fire({
+          icon: 'success',
+          title: 'Removed from Cart!',
+          toast: true,
+          position: 'top-end',
+          showConfirmButton: false,
+          timer: 1500,
+          timerProgressBar: true,
+        });
+      },
+    });
+
+  return {
+    cart,
+    isCartLoading,
+    addToCart,
+    isAddingToCart,
+    updateQuantity,
+    isUpdatingQuantity,
+    removeFromCart,
+    isRemovingFromCart,
+  };
 };
 export default useCart;
