@@ -2,11 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import useAxiosSecure from './useAxiosSecure';
 import Swal from 'sweetalert2';
 import useAuth from '../Auth/useAuth';
+import { useNavigate } from 'react-router';
 
 const useCart = () => {
   const axiosSecure = useAxiosSecure();
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   // Fetch the user's cart
   const { data: cart = { items: [] }, isLoading: isCartLoading } = useQuery({
@@ -94,7 +96,39 @@ const useCart = () => {
         });
       },
     });
-
+  // New mutation to create a pending payment record
+  const { mutateAsync: initiateCheckout, isPending: isInitiatingCheckout } =
+    useMutation({
+      mutationFn: async (cart) => {
+        const pendingPayment = {
+          userEmail: user.email,
+          items: cart.items,
+          amount: cart.items.reduce(
+            (total, item) => total + item.price * item.quantity,
+            0,
+          ),
+        };
+        const { data } = await axiosSecure.post(
+          '/payments/initiate',
+          pendingPayment,
+        );
+        return data;
+      },
+      onSuccess: (data) => {
+        if (data.insertedId) {
+          // Redirect to the checkout page with the new pending payment's ID
+          navigate(`/checkout/${data.insertedId}`);
+        }
+      },
+      onError: (error) => {
+        console.error('Error initiating checkout:', error);
+        Swal.fire(
+          'Error',
+          'Could not proceed to checkout. Please try again.',
+          'error',
+        );
+      },
+    });
   return {
     cart,
     isCartLoading,
@@ -104,6 +138,8 @@ const useCart = () => {
     isUpdatingQuantity,
     removeFromCart,
     isRemovingFromCart,
+    initiateCheckout,
+    isInitiatingCheckout,
   };
 };
 export default useCart;

@@ -22,6 +22,7 @@ import Checkout from '../Components/Custom/Checkout';
 import Invoice from '../Components/Custom/Invoice';
 import ManageAllMedicines from '../Components/Private/Dashboard/Admin/ManageAllMedicines';
 import ManageUsers from '../Components/Private/Dashboard/Admin/ManageUsers';
+import UserPaymentHistory from '../Components/Private/Dashboard/UserPaymentHistory';
 
 const router = createBrowserRouter([
   {
@@ -41,11 +42,11 @@ const router = createBrowserRouter([
         element: <Cart />,
       },
       {
-        path: 'checkout',
+        path: 'checkout/:paymentId',
         element: <Checkout />,
       },
       {
-        path: 'invoice/:transactionId',
+        path: 'invoice/:paymentId',
         element: <Invoice />,
       },
     ],
@@ -69,8 +70,8 @@ const router = createBrowserRouter([
     element: <DashBoardLayouts />,
     children: [
       {
-        path: 'user',
-        element: <UserPanel />,
+        path: 'user/payment-history',
+        element: <UserPaymentHistory />,
       },
       {
         path: 'user-profile',

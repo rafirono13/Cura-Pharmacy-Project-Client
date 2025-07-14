@@ -78,27 +78,27 @@ const CheckoutForm = ({ cart }) => {
     if (paymentIntent.status === 'succeeded') {
       console.log('✅ Payment Confirmed by Stripe!'); // Confirmation Log
 
-      // ✅ Create the final payment object, now including sellerEmail
+      // Create the final payment object, now including sellerEmail
       const payment = {
         transactionId: paymentIntent.id,
         userEmail: user.email,
         amount: totalPrice,
-        status: 'paid',
+        status: 'pending',
         items: cart.items.map((item) => ({
           medicineId: item.medicineId,
           name: item.name,
           quantity: item.quantity,
           price: item.price,
-          sellerEmail: item.sellerEmail, // <-- Add this crucial field
+          sellerEmail: item.sellerEmail,
         })),
       };
 
-      console.log('📦 Preparing to save payment to DB:', payment); // Data Log
+      console.log('📦 Preparing to save payment to DB:', payment);
 
       try {
         const { data } = await axiosSecure.post('/payments', payment);
         if (data.insertedId) {
-          console.log('💾 Payment successfully saved to database!'); // Success Log
+          console.log('Payment successfully saved to database!');
           Swal.fire({
             title: 'Payment Successful!',
             text: `Your transaction ID is ${paymentIntent.id}`,

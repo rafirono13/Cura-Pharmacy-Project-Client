@@ -4,7 +4,14 @@ import { Plus, Minus, Trash2, ShoppingCart, CreditCard } from 'lucide-react';
 import useCart from '../../Hooks/useCart';
 
 const Cart = () => {
-  const { cart, isCartLoading, updateQuantity, removeFromCart } = useCart();
+  const {
+    cart,
+    isCartLoading,
+    updateQuantity,
+    removeFromCart,
+    initiateCheckout,
+    isInitiatingCheckout,
+  } = useCart();
 
   const handleQuantityChange = (medicineId, currentQuantity, change) => {
     const newQuantity = currentQuantity + change;
@@ -145,12 +152,19 @@ const Cart = () => {
             </div>
           </div>
           <div className="mt-6">
-            <Link
-              to="/checkout"
-              className="btn btn-block bg-lime-300 text-gray-900 hover:bg-lime-400"
+            {/* The Link is now a Button that triggers the mutation */}
+            <button
+              onClick={() => initiateCheckout(cart)}
+              disabled={isInitiatingCheckout}
+              className="btn btn-block bg-lime-300 text-gray-900 hover:bg-lime-400 disabled:bg-gray-300"
             >
-              <CreditCard size={18} /> Proceed to Checkout
-            </Link>
+              {isInitiatingCheckout ? (
+                <span className="loading loading-spinner"></span>
+              ) : (
+                <CreditCard size={18} />
+              )}
+              {isInitiatingCheckout ? 'Processing...' : 'Proceed to Checkout'}
+            </button>
           </div>
         </div>
       </div>
