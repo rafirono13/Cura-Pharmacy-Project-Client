@@ -7,22 +7,23 @@ import useAxiosSecure from '../../Hooks/useAxiosSecure';
 import { useReactToPrint } from 'react-to-print';
 
 const Invoice = () => {
-  const { transactionId } = useParams();
+  const { paymentId } = useParams(); // Changed from transactionId
   const axiosSecure = useAxiosSecure();
   const componentRef = useRef();
 
   const { data: payment, isLoading } = useQuery({
-    queryKey: ['payment', transactionId],
+    queryKey: ['payment', paymentId], // Changed from transactionId
     queryFn: async () => {
-      const { data } = await axiosSecure.get(`/payments/${transactionId}`);
+      // The backend route is now /payments/:id, which handles both
+      const { data } = await axiosSecure.get(`/payments/${paymentId}`);
       return data;
     },
-    enabled: !!transactionId,
+    enabled: !!paymentId, // Changed from transactionId
   });
 
   const handlePrint = useReactToPrint({
     content: () => componentRef.current,
-    documentTitle: `Invoice-${transactionId}`,
+    documentTitle: `Invoice-${paymentId}`,
   });
 
   if (isLoading) {

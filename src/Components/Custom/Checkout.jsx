@@ -20,6 +20,11 @@ const Checkout = () => {
       return data;
     },
     enabled: !!paymentId,
+    refetchOnWindowFocus: true,
+    staleTime: 0,
+    onError: (error) => {
+      console.error('Error fetching pending payment:', error);
+    },
   });
 
   if (isLoading || !pendingPayment) {

@@ -1,67 +1,46 @@
 import React, { useState, useEffect } from 'react';
 import { CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { useNavigate } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import Swal from 'sweetalert2';
-import useAuth from '../../Auth/useAuth';
 import useAxiosSecure from '../../Hooks/useAxiosSecure';
+import useAuth from '../../Auth/useAuth';
 
-const CheckoutForm = ({ cart }) => {
+const CheckoutForm = ({ pendingPayment }) => {
   const stripe = useStripe();
   const elements = useElements();
   const navigate = useNavigate();
   const { user } = useAuth();
   const axiosSecure = useAxiosSecure();
+  const queryClient = useQueryClient();
 
   const [clientSecret, setClientSecret] = useState('');
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
 
-  // ✅ Ensure totalPrice is always a number, defaulting to 0
-  const totalPrice =
-    cart?.items?.reduce(
-      (total, item) => total + item.price * item.quantity,
-      0,
-    ) || 0;
+  const totalPrice = pendingPayment?.amount || 0;
 
   useEffect(() => {
-    // ✅ DEBUG: Log the calculated total price in the browser console
-    console.log('Calculated Total Price:', totalPrice);
-
-    // Only make the API call if the price is valid
     if (totalPrice > 0) {
       axiosSecure
         .post('/payments/create-payment-intent', { price: totalPrice })
-        .then((res) => {
-          setClientSecret(res.data.clientSecret);
-        })
-        .catch((err) => {
-          // Display a user-friendly error if the API call fails
-          setError(
-            'Could not initialize payment. Please check your cart and try again.',
-          );
-          console.error('Error fetching client secret:', err);
-        });
+        .then((res) => setClientSecret(res.data.clientSecret));
     }
   }, [totalPrice, axiosSecure]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-
-    if (!stripe || !elements || !clientSecret) {
-      return;
-    }
+    if (!stripe || !elements || !clientSecret) return;
 
     const card = elements.getElement(CardElement);
-    if (card == null) {
-      return;
-    }
+    if (card == null) return;
 
     setProcessing(true);
 
     const { paymentIntent, error: confirmError } =
       await stripe.confirmCardPayment(clientSecret, {
         payment_method: {
-          card: card,
+          card,
           billing_details: {
             email: user?.email || 'anonymous',
             name: user?.displayName || 'anonymous',
@@ -76,39 +55,27 @@ const CheckoutForm = ({ cart }) => {
     }
 
     if (paymentIntent.status === 'succeeded') {
-      console.log('✅ Payment Confirmed by Stripe!'); // Confirmation Log
-
-      // Create the final payment object, now including sellerEmail
-      const payment = {
-        transactionId: paymentIntent.id,
-        userEmail: user.email,
-        amount: totalPrice,
-        status: 'pending',
-        items: cart.items.map((item) => ({
-          medicineId: item.medicineId,
-          name: item.name,
-          quantity: item.quantity,
-          price: item.price,
-          sellerEmail: item.sellerEmail,
-        })),
-      };
-
-      console.log('📦 Preparing to save payment to DB:', payment);
-
       try {
-        const { data } = await axiosSecure.post('/payments', payment);
-        if (data.insertedId) {
-          console.log('Payment successfully saved to database!');
-          Swal.fire({
-            title: 'Payment Successful!',
-            text: `Your transaction ID is ${paymentIntent.id}`,
-            icon: 'success',
-          });
-          navigate(`/invoice/${paymentIntent.id}`);
-        }
+        // UPDATE the existing payment record instead of creating a new one
+        await axiosSecure.patch(`/payments/${pendingPayment._id}/complete`, {
+          transactionId: paymentIntent.id,
+        });
+
+        // Invalidate queries to make sure history is refetched
+        queryClient.invalidateQueries({
+          queryKey: ['paymentHistory', user?.email],
+        });
+
+        Swal.fire(
+          'Payment Successful!',
+          `Your transaction ID is ${paymentIntent.id}`,
+          'success',
+        );
+        // Navigate to invoice using the payment's _id for consistency
+        navigate(`/invoice/${pendingPayment._id}`);
       } catch (dbError) {
-        setError('Failed to save payment information.');
-        console.error('Database save error:', dbError);
+        console.error('Error updating payment information:', dbError);
+        setError('Failed to update payment information.');
       }
     }
     setProcessing(false);
@@ -118,20 +85,7 @@ const CheckoutForm = ({ cart }) => {
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="rounded-lg border bg-gray-50 p-4">
         <CardElement
-          options={{
-            style: {
-              base: {
-                fontSize: '16px',
-                color: '#424770',
-                '::placeholder': {
-                  color: '#aab7c4',
-                },
-              },
-              invalid: {
-                color: '#9e2146',
-              },
-            },
-          }}
+          options={{ style: { base: { fontSize: '16px', color: '#424770' } } }}
         />
       </div>
       <button

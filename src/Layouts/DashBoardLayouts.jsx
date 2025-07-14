@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Package,
   PackageSearch,
+  ChartBarStacked,
 } from 'lucide-react';
 import { useState } from 'react';
 import logo from '../assets/Logo.png';
@@ -59,7 +60,7 @@ const DashBoardLayouts = () => {
           `${baseLinkStyle} ${isActive ? activeLinkStyle : ''}`
         }
       >
-        <Package className="h-4 w-4" /> Manage Category
+        <ChartBarStacked className="h-4 w-4" /> Manage Category
       </NavLink>
       <NavLink
         to="/dashboard/admin/manage-all-medicines"

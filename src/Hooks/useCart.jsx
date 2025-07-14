@@ -115,9 +115,17 @@ const useCart = () => {
         return data;
       },
       onSuccess: (data) => {
-        if (data.insertedId) {
-          // Redirect to the checkout page with the new pending payment's ID
-          navigate(`/checkout/${data.insertedId}`);
+        console.log('INSIDE ONSUCCESS. Received data:', data);
+        if (data._id) {
+          queryClient.invalidateQueries({
+            queryKey: ['paymentHistory', user?.email],
+          });
+          navigate(`/checkout/${data._id}`);
+        } else {
+          console.error(
+            'Navigation failed: data._id is missing or falsy.',
+            data,
+          );
         }
       },
       onError: (error) => {
