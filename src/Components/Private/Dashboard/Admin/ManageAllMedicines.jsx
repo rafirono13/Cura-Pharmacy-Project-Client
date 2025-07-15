@@ -1,38 +1,32 @@
-import React, { useState, useMemo } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import React, { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import {
   Trash2,
   Edit,
   Search,
-  ShieldX,
-  PackageSearch,
   UserCheck,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import useAxiosSecure from '../../../../Hooks/useAxiosSecure';
-import { Link } from 'react-router';
-
+import useManageAllMedicines from '../../../../Hooks/Admin/useManageAllMedicines';
 const ManageAllMedicines = () => {
   const axiosSecure = useAxiosSecure();
   const queryClient = useQueryClient();
+
+  const { medicinesData, isLoading, setSearch, page, setPage } =
+    useManageAllMedicines();
+
+  const { medicines = [], totalPages = 1 } = medicinesData;
   const [searchTerm, setSearchTerm] = useState('');
 
-  // 1. Fetch ALL medicines
-  const { data: allMedicines = [], isLoading } = useQuery({
-    queryKey: ['allMedicinesForAdmin'],
-    queryFn: async () => {
-      const { data } = await axiosSecure.get('/medicines');
-      return data;
-    },
-  });
-
-  // 2. Delete mutation
+  // Delete mutation remains the same
   const { mutate: deleteMedicine } = useMutation({
-    mutationFn: async (id) => {
-      return axiosSecure.delete(`/medicines/${id}`);
-    },
+    mutationFn: (id) => axiosSecure.delete(`/medicines/${id}`),
     onSuccess: () => {
-      queryClient.invalidateQueries(['allMedicinesForAdmin']);
+      queryClient.invalidateQueries(['all-medicines-admin']);
       Swal.fire('Deleted!', 'The medicine has been removed.', 'success');
     },
     onError: () => {
@@ -55,25 +49,11 @@ const ManageAllMedicines = () => {
     });
   };
 
-  // 3. Search logic
-  const filteredMedicines = useMemo(() => {
-    if (!searchTerm) return allMedicines;
-    return allMedicines.filter(
-      (med) =>
-        med.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        med.sellerEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        med.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        med.category.toLowerCase().includes(searchTerm.toLowerCase()),
-    );
-  }, [allMedicines, searchTerm]);
-
-  if (isLoading) {
-    return (
-      <div className="flex justify-center p-10">
-        <span className="loading loading-lg loading-dots text-lime-500"></span>
-      </div>
-    );
-  }
+  const handleSearch = (e) => {
+    e.preventDefault();
+    setSearch(searchTerm);
+    setPage(1);
+  };
 
   return (
     <div className="w-full rounded-2xl bg-white p-4 shadow-lg sm:p-6 md:p-8">
@@ -86,19 +66,21 @@ const ManageAllMedicines = () => {
             Moderate all medicines listed by sellers.
           </p>
         </div>
-        <div className="relative w-full sm:w-auto">
-          <Search
-            className="absolute top-1/2 left-3 -translate-y-1/2 text-gray-400"
-            size={20}
-          />
+        <form onSubmit={handleSearch} className="relative w-full sm:w-auto">
           <input
             type="text"
-            placeholder="Search by name, seller email..."
+            placeholder="Search by name, company..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="input-bordered input w-full rounded-full pr-4 pl-10 focus:border-lime-400 sm:w-72"
+            className="input-bordered input w-full rounded-full pr-12 focus:border-lime-400 sm:w-72"
           />
-        </div>
+          <button
+            type="submit"
+            className="btn absolute top-0 right-0 btn-circle btn-ghost"
+          >
+            <Search size={20} />
+          </button>
+        </form>
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-gray-200">
@@ -107,15 +89,20 @@ const ManageAllMedicines = () => {
             <tr>
               <th>Medicine</th>
               <th>Category</th>
-              {/* ✅ New Column for Seller Info */}
               <th>Seller Info</th>
               <th className="text-right">Price</th>
               <th className="text-center">Actions</th>
             </tr>
           </thead>
           <tbody>
-            {filteredMedicines.length > 0 ? (
-              filteredMedicines.map((med) => (
+            {isLoading ? (
+              <tr>
+                <td colSpan="5" className="py-16 text-center">
+                  <span className="loading loading-lg loading-dots text-lime-500"></span>
+                </td>
+              </tr>
+            ) : medicines.length > 0 ? (
+              medicines.map((med) => (
                 <tr key={med._id} className="hover:bg-gray-50">
                   <td>
                     <div className="flex items-center gap-3">
@@ -131,7 +118,6 @@ const ManageAllMedicines = () => {
                     </div>
                   </td>
                   <td>{med.category}</td>
-                  {/* ✅ Seller Info Data */}
                   <td>
                     <div className="flex items-center gap-2">
                       <UserCheck size={16} className="text-gray-400" />
@@ -149,34 +135,55 @@ const ManageAllMedicines = () => {
                     ৳{med.price.toFixed(2)}
                   </td>
                   <td className="text-center">
-                    <div className="tooltip" data-tip="Edit Medicine">
-                      <Link
-                        to={`/dashboard/seller/update-medicine/${med._id}`}
-                        className="btn btn-ghost btn-xs"
-                      >
-                        <Edit size={16} />
-                      </Link>
-                    </div>
-                    <div className="tooltip" data-tip="Delete Medicine">
-                      <button
-                        onClick={() => handleDelete(med._id, med.name)}
-                        className="btn text-red-500 btn-ghost btn-xs"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
+                    <button
+                      onClick={() => handleDelete(med._id, med.name)}
+                      className="btn text-red-500 btn-ghost btn-xs"
+                    >
+                      <Trash2 size={16} />
+                    </button>
                   </td>
                 </tr>
               ))
             ) : (
               <tr>
                 <td colSpan="5" className="py-16 text-center">
-                  {/* ... (No Results/Empty state) */}
+                  <h3 className="text-xl font-semibold">No Medicines Found</h3>
+                  <p className="text-gray-500">
+                    Try adjusting your search filters.
+                  </p>
                 </td>
               </tr>
             )}
           </tbody>
         </table>
+      </div>
+      {/* --- Pagination --- */}
+      <div className="mt-8 flex justify-center">
+        <div className="join">
+          <button
+            onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
+            disabled={page === 1}
+            className="btn join-item"
+          >
+            <ChevronLeft size={16} />
+          </button>
+          {[...Array(totalPages).keys()].map((number) => (
+            <button
+              key={number + 1}
+              onClick={() => setPage(number + 1)}
+              className={`btn join-item ${page === number + 1 ? 'btn-active' : ''}`}
+            >
+              {number + 1}
+            </button>
+          ))}
+          <button
+            onClick={() => setPage((prev) => Math.min(prev + 1, totalPages))}
+            disabled={page === totalPages || totalPages === 0}
+            className="btn join-item"
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
       </div>
     </div>
   );
