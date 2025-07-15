@@ -26,22 +26,10 @@ const Navbar = () => {
     }
   };
 
-  // Dummy handlers for now
-  const handleUpdateProfile = () => {
-    console.log('Navigate to Update Profile');
-    navigate('/dashboard/user-profile');
-  };
-
-  const handleDashboard = () => {
-    console.log('Navigate to Dashboard');
-    navigate('/dashboard');
-  };
-
   const handleLanguageChange = (lang) => {
     console.log(`Language changed to: ${lang}`);
   };
 
-  // A simple loading indicator
   if (loading) {
     return (
       <nav className="sticky top-0 z-50 navbar flex items-center justify-center rounded-box bg-white p-4 shadow-lg">
@@ -89,7 +77,6 @@ const Navbar = () => {
                 Cart
               </Link>
             </li>
-            {/* Language dropdown for mobile */}
             <li>
               <details>
                 <summary className="flex items-center rounded-md hover:bg-[#E9EDC9]">
@@ -139,7 +126,6 @@ const Navbar = () => {
               Shop
             </Link>
           </li>
-          {/* Language dropdown for desktop */}
           <li>
             <details>
               <summary className="flex items-center rounded-md font-medium text-gray-700 hover:bg-[#E9EDC9]">
@@ -158,7 +144,6 @@ const Navbar = () => {
         </ul>
       </div>
       <div className="navbar-end flex items-center gap-3">
-        {/* Cart icon for desktop */}
         <div className="hidden lg:block">
           <Link to="/cart">
             <button className="btn btn-circle btn-ghost hover:bg-[#E9EDC9]">
@@ -167,20 +152,15 @@ const Navbar = () => {
           </Link>
         </div>
 
-        {/* Conditional User Section */}
         {user ? (
-          // --- USER IS LOGGED IN ---
-          <div
-            className="tooltip dropdown tooltip-bottom dropdown-end z-[1]"
-            data-tip={user.displayName || 'User Menu'}
-          >
+          // --- THE FIX: This dropdown now matches the dashboard's ---
+          <div className="dropdown dropdown-end">
             <div
               tabIndex={0}
               role="button"
               className="btn avatar btn-circle btn-ghost"
             >
               <div className="w-10 rounded-full ring ring-[#CCD5AE] ring-offset-2 ring-offset-base-100">
-                {/* Use real profile pic, with a fallback */}
                 <img
                   alt="User Profile"
                   src={user.photoURL || 'https://placehold.co/40x40?text=U'}
@@ -194,22 +174,22 @@ const Navbar = () => {
               <li className="p-2 font-bold">{user.displayName}</li>
               <div className="divider m-0"></div>
               <li>
-                <a
-                  onClick={handleUpdateProfile}
+                <Link
+                  to="/dashboard/user-profile"
                   className="flex items-center rounded-md hover:bg-[#E9EDC9]"
                 >
                   <UserCog className="mr-2 h-4 w-4" />
                   Update Profile
-                </a>
+                </Link>
               </li>
               <li>
-                <a
-                  onClick={handleDashboard}
+                <Link
+                  to="/dashboard"
                   className="flex items-center rounded-md hover:bg-[#E9EDC9]"
                 >
                   <LayoutDashboard className="mr-2 h-4 w-4" />
                   Dashboard
-                </a>
+                </Link>
               </li>
               <li>
                 <a
@@ -223,14 +203,12 @@ const Navbar = () => {
             </ul>
           </div>
         ) : (
-          // --- USER IS LOGGED OUT ---
           <Link
             to="/auth/register"
             className="tooltip btn tooltip-bottom rounded-md bg-lime-300 hover:opacity-90"
             data-tip="Sign up for free!"
           >
-            <LogIn className="mr-2 h-4 w-4" />
-            Join Us
+            <LogIn className="mr-2 h-4 w-4" /> Join Us
           </Link>
         )}
       </div>

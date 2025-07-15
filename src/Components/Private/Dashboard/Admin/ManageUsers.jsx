@@ -6,10 +6,11 @@ import useAuth from '../../../../Auth/useAuth';
 const ManageUsers = () => {
   const { users, isUsersLoading, updateUserRole, isUpdatingRole } =
     useManageUsers();
-  const { user: currentUser } = useAuth(); // Get the currently logged-in admin
+
+  const { user: currentUser, loading: authLoading } = useAuth();
 
   const handleRoleChange = (targetUser, newRole) => {
-    if (isUpdatingRole) return; // Prevent multiple clicks
+    if (isUpdatingRole) return;
     updateUserRole({ userId: targetUser._id, newRole });
   };
 
@@ -25,7 +26,8 @@ const ManageUsers = () => {
     user: <User size={14} />,
   };
 
-  if (isUsersLoading) {
+  // THE FIX (2/2): Wait for BOTH the user list and the auth check to finish.
+  if (isUsersLoading || authLoading) {
     return (
       <div className="flex justify-center p-10">
         <span className="loading loading-lg loading-dots text-lime-500"></span>
@@ -75,7 +77,8 @@ const ManageUsers = () => {
                   </span>
                 </td>
                 <td className="text-center">
-                  {currentUser.uid === user.uid ? (
+                  {/* Using optional chaining as a final safeguard */}
+                  {currentUser?.uid === user.uid ? (
                     <span className="badge badge-outline badge-success">
                       You
                     </span>

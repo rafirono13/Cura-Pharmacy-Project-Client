@@ -11,7 +11,6 @@ import {
   LogOut,
   UserCog,
   ShieldCheck,
-  Package,
   PackageSearch,
   ChartBarStacked,
 } from 'lucide-react';
@@ -35,7 +34,6 @@ const DashBoardLayouts = () => {
     }
   };
 
-  // --- Styling for NavLinks ---
   const baseLinkStyle =
     'flex items-center gap-3 rounded-lg px-3 py-2 text-gray-600 transition-all hover:text-gray-900 font-medium';
   const activeLinkStyle = 'bg-lime-100 text-lime-800';
@@ -43,7 +41,6 @@ const DashBoardLayouts = () => {
   const headerStyle =
     'px-3 py-2 text-xs font-semibold uppercase tracking-wider text-gray-400';
 
-  // --- Link Components ---
   const adminLinks = (
     <>
       <NavLink
@@ -157,6 +154,7 @@ const DashBoardLayouts = () => {
       </div>
       <div className="flex-1 overflow-auto py-2">
         <nav className="grid items-start px-4 text-sm">
+          {/* --- Main Navigation Links --- */}
           <NavLink
             to="/dashboard"
             end
@@ -166,6 +164,16 @@ const DashBoardLayouts = () => {
           >
             <LayoutGrid className="h-4 w-4" /> Dashboard Home
           </NavLink>
+          {/* --- THE FIX: Added Update Profile Link Here --- */}
+          <NavLink
+            to="/dashboard/user-profile"
+            className={({ isActive }) =>
+              `${baseLinkStyle} ${isActive ? activeLinkStyle : ''}`
+            }
+          >
+            <UserCog className="h-4 w-4" /> Update Profile
+          </NavLink>
+
           <div className={dividerStyle}></div>
 
           {isRoleLoading ? (
@@ -174,7 +182,6 @@ const DashBoardLayouts = () => {
             </div>
           ) : (
             <>
-              {/* Admin Panel Links - Only for Admins */}
               {role === 'admin' && (
                 <>
                   <div className={headerStyle}>Admin Panel</div>
@@ -182,8 +189,6 @@ const DashBoardLayouts = () => {
                   <div className={dividerStyle}></div>
                 </>
               )}
-
-              {/* Seller Links - For Admins and Sellers */}
               {(role === 'admin' || role === 'seller') && (
                 <>
                   <div className={headerStyle}>Seller View</div>
@@ -191,8 +196,6 @@ const DashBoardLayouts = () => {
                   <div className={dividerStyle}></div>
                 </>
               )}
-
-              {/* User Links - For Admins and Users */}
               {(role === 'admin' || role === 'user') && (
                 <>
                   <div className={headerStyle}>User View</div>
@@ -208,13 +211,10 @@ const DashBoardLayouts = () => {
 
   return (
     <div className="grid min-h-screen w-full lg:grid-cols-[280px_1fr]">
-      {/* --- Desktop Sidebar --- */}
       <aside className="hidden border-r bg-gray-50/70 lg:block">
         <SidebarContent />
       </aside>
-
       <div className="flex flex-col">
-        {/* --- Header --- */}
         <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-white px-6">
           <button
             onClick={() => setIsSidebarOpen(true)}
@@ -254,8 +254,8 @@ const DashBoardLayouts = () => {
                 </li>
                 <div className="divider my-1"></div>
                 <li>
-                  <Link to="/dashboard/profile">
-                    <UserCog className="mr-2 h-4 w-4" /> Profile
+                  <Link to="/dashboard/user-profile">
+                    <UserCog className="mr-2 h-4 w-4" /> Update Profile
                   </Link>
                 </li>
                 <li
@@ -271,13 +271,11 @@ const DashBoardLayouts = () => {
           ) : null}
         </header>
 
-        {/* --- Main Content --- */}
         <main className="flex-1 bg-gray-50/50 p-4 sm:p-6 md:p-8">
           <Outlet />
         </main>
       </div>
 
-      {/* --- Mobile Drawer --- */}
       {isSidebarOpen && (
         <>
           <div

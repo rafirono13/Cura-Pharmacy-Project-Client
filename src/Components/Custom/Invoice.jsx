@@ -1,30 +1,97 @@
-import React, { useRef } from 'react';
+import React, { useState } from 'react';
 import { useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { Printer } from 'lucide-react';
+import { Printer, Loader2 } from 'lucide-react';
 import logo from '../../assets/Logo.png';
 import useAxiosSecure from '../../Hooks/useAxiosSecure';
-import { useReactToPrint } from 'react-to-print';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 const Invoice = () => {
-  const { paymentId } = useParams(); // Changed from transactionId
+  const { paymentId } = useParams();
   const axiosSecure = useAxiosSecure();
-  const componentRef = useRef();
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const { data: payment, isLoading } = useQuery({
-    queryKey: ['payment', paymentId], // Changed from transactionId
+    queryKey: ['payment', paymentId],
     queryFn: async () => {
-      // The backend route is now /payments/:id, which handles both
       const { data } = await axiosSecure.get(`/payments/${paymentId}`);
       return data;
     },
-    enabled: !!paymentId, // Changed from transactionId
+    enabled: !!paymentId,
   });
 
-  const handlePrint = useReactToPrint({
-    content: () => componentRef.current,
-    documentTitle: `Invoice-${paymentId}`,
-  });
+  const handleDownloadPdf = () => {
+    if (!payment) return;
+    setIsDownloading(true);
+
+    const doc = new jsPDF();
+
+    // --- Header Section ---
+    // We can't use the logo image directly here without more complexity,
+    // so we'll use text. For a logo, html2canvas is needed.
+    doc.setFontSize(20);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Cura Pharmacy', 14, 22);
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Your Health, Our Priority', 14, 28);
+
+    doc.setFontSize(16);
+    doc.setFont('helvetica', 'bold');
+    doc.text('INVOICE', 200, 22, { align: 'right' });
+
+    doc.setFontSize(10);
+    doc.text(
+      `Date: ${new Date(payment.createdAt).toLocaleDateString('en-GB')}`,
+      200,
+      28,
+      { align: 'right' },
+    );
+    doc.text(`Transaction ID: ${payment.transactionId}`, 200, 34, {
+      align: 'right',
+    });
+
+    // --- Billed To Section ---
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Billed To:', 14, 50);
+    doc.setFont('helvetica', 'normal');
+    doc.text(payment.userEmail, 14, 56);
+
+    // --- Items Table ---
+    autoTable(doc, {
+      startY: 65,
+      head: [['Item', 'Quantity', 'Unit Price', 'Total']],
+      body: payment.items.map((item) => [
+        item.name,
+        item.quantity,
+        `BDT ${item.price.toFixed(2)}`,
+        `BDT ${(item.price * item.quantity).toFixed(2)}`,
+      ]),
+      headStyles: { fillColor: [243, 244, 246] }, // gray-100
+      theme: 'grid',
+    });
+
+    // --- Grand Total Section ---
+    const finalY = doc.lastAutoTable.finalY;
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Grand Total:', 140, finalY + 15, { align: 'right' });
+    doc.text(`BDT ${payment.amount.toFixed(2)}`, 200, finalY + 15, {
+      align: 'right',
+    });
+
+    // --- Footer ---
+    doc.setFontSize(10);
+    doc.setTextColor(150);
+    doc.text('Thank you for your purchase!', 105, finalY + 30, {
+      align: 'center',
+    });
+
+    doc.save(`invoice-${payment.transactionId || paymentId}.pdf`);
+    setIsDownloading(false);
+  };
 
   if (isLoading) {
     return (
@@ -45,9 +112,9 @@ const Invoice = () => {
 
   return (
     <div className="container mx-auto px-4 py-12">
+      {/* The visible invoice remains for the user to see on screen */}
       <div className="mx-auto max-w-4xl rounded-lg border bg-white p-4 shadow-lg sm:p-8">
-        {/* Printable Area */}
-        <div ref={componentRef} className="p-4 sm:p-8">
+        <div className="bg-white p-4 sm:p-8">
           <header className="flex items-center justify-between border-b pb-8">
             <div>
               <img src={logo} alt="Cura Logo" className="h-16 w-16" />
@@ -126,14 +193,19 @@ const Invoice = () => {
             <p>Cura Pharmacy | Dhaka, Bangladesh</p>
           </footer>
         </div>
-        {/* End Printable Area */}
 
         <div className="mt-8 text-center">
           <button
-            onClick={handlePrint}
-            className="btn bg-lime-300 text-gray-900 hover:bg-lime-400"
+            onClick={handleDownloadPdf}
+            disabled={isDownloading}
+            className="btn bg-lime-300 text-gray-900 hover:bg-lime-400 disabled:bg-gray-300"
           >
-            <Printer size={18} /> Print / Download PDF
+            {isDownloading ? (
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            ) : (
+              <Printer size={18} className="mr-2" />
+            )}
+            {isDownloading ? 'Generating PDF...' : 'Download PDF'}
           </button>
         </div>
       </div>
