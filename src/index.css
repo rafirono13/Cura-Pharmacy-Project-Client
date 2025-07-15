@@ -7,29 +7,21 @@ body {
   background-color: #fffdef;
 }
 
-.react-datepicker {
-  font-family: 'Nunito', sans-serif !important;
-  border-radius: 0.75rem !important;
-  border-color: #e5e7eb !important;
+.rdp {
+  --rdp-cell-size: 40px;
+  --rdp-accent-color: #a3e635; /* lime-400 */
+  --rdp-background-color: #dcfce7; /* green-100 */
+  --rdp-accent-color-dark: #4d7c0f; /* lime-800 */
+  --rdp-background-color-dark: #166534; /* green-900 */
+  --rdp-outline: 2px solid var(--rdp-accent-color);
+  --rdp-outline-selected: 3px solid var(--rdp-accent-color);
+  --rdp-border-radius: 9999px;
+  margin: 1em;
 }
-.react-datepicker__header {
-  background-color: #f3f4f6 !important;
-  border-bottom-color: #e5e7eb !important;
-}
-.react-datepicker__current-month,
-.react-datepicker-time__header,
-.react-datepicker-year-header {
-  color: #1f2937 !important;
-  font-weight: 600 !important;
-}
-.react-datepicker__day--selected,
-.react-datepicker__day--in-selecting-range,
-.react-datepicker__day--in-range {
-  background-color: #a3e635 !important; /* lime-400 */
-  color: #1f2937 !important;
-  border-radius: 0.375rem !important;
-}
-.react-datepicker__day:hover {
-  background-color: #d9f99d !important; /* lime-200 */
-  border-radius: 0.375rem !important;
+
+.rdp-day_selected,
+.rdp-day_selected:focus-visible,
+.rdp-day_selected:hover {
+  font-weight: bold;
+  color: #1f2937; /* gray-800 */
 }

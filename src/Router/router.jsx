@@ -24,6 +24,7 @@ import ManageUsers from '../Components/Private/Dashboard/Admin/ManageUsers';
 import UserPaymentHistory from '../Components/Private/Dashboard/UserPaymentHistory';
 import SellerPaymentHistory from '../Components/Private/Dashboard/SellerPaymentHistory';
 import PaymentManagement from '../Components/Private/Dashboard/Admin/PaymentManagement';
+import SalesReport from '../Components/Private/Dashboard/Admin/SalesReport';
 
 const router = createBrowserRouter([
   {
@@ -98,6 +99,11 @@ const router = createBrowserRouter([
         path: 'admin/payment-management',
         element: <PaymentManagement />,
       },
+      {
+        path: 'admin/sales-report',
+        element: <SalesReport />,
+      },
+
       // {
       //   path: 'admin',
       //   element: <AdminPanel />,
