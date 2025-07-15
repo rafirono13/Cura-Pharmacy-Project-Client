@@ -23,6 +23,7 @@ import ManageAllMedicines from '../Components/Private/Dashboard/Admin/ManageAllM
 import ManageUsers from '../Components/Private/Dashboard/Admin/ManageUsers';
 import UserPaymentHistory from '../Components/Private/Dashboard/UserPaymentHistory';
 import SellerPaymentHistory from '../Components/Private/Dashboard/SellerPaymentHistory';
+import PaymentManagement from '../Components/Private/Dashboard/Admin/PaymentManagement';
 
 const router = createBrowserRouter([
   {
@@ -92,6 +93,10 @@ const router = createBrowserRouter([
       {
         path: 'admin/manage-all-medicines',
         element: <ManageAllMedicines />,
+      },
+      {
+        path: 'admin/payment-management',
+        element: <PaymentManagement />,
       },
       // {
       //   path: 'admin',
