@@ -13,7 +13,6 @@ import AddMedicine from '../Components/Private/Dashboard/AddMedicine';
 import ManageMedicines from './../Components/Private/Dashboard/ManageMedicines';
 import UpdateMedicine from '../Components/Private/Dashboard/UpdateMedicine';
 import AskForAd from '../Components/Private/Dashboard/askForAd';
-import PaymentHistory from '../Components/Private/Dashboard/PaymentHistory';
 import ManageBanners from '../Components/Private/Dashboard/Admin/ManageBanners';
 import ManageCategory from '../Components/Private/Dashboard/Admin/ManageCategory';
 import Shop from '../Components/Custom/Shop';
@@ -23,6 +22,7 @@ import Invoice from '../Components/Custom/Invoice';
 import ManageAllMedicines from '../Components/Private/Dashboard/Admin/ManageAllMedicines';
 import ManageUsers from '../Components/Private/Dashboard/Admin/ManageUsers';
 import UserPaymentHistory from '../Components/Private/Dashboard/UserPaymentHistory';
+import SellerPaymentHistory from '../Components/Private/Dashboard/SellerPaymentHistory';
 
 const router = createBrowserRouter([
   {
@@ -119,7 +119,7 @@ const router = createBrowserRouter([
       },
       {
         path: 'seller/payment-history',
-        element: <PaymentHistory />,
+        element: <SellerPaymentHistory />,
       },
     ],
   },

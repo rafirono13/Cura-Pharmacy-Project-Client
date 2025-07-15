@@ -17,6 +17,7 @@ const useSellerPayments = () => {
       );
       return data;
     },
+    refetchOnWindowFocus: true,
   });
 
   return {

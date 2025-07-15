@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate } from 'react-router'; // 1. Import the useNavigate hook
+import { useNavigate } from 'react-router';
 import { PlusCircle, UploadCloud, Link as LinkIcon } from 'lucide-react';
 import axios from 'axios';
 import Swal from 'sweetalert2';
@@ -20,6 +20,9 @@ const categories = [
   'Inhaler',
   'Suppository',
   'Powder',
+  'Patch',
+  'Spray',
+  'PainKillers',
   'Lotion',
   'Other',
 ];
@@ -28,7 +31,7 @@ const image_hosting_api = `https://api.imgbb.com/1/upload?key=${import.meta.env.
 // --- Component ---
 const AddMedicine = () => {
   const [imageInputType, setImageInputType] = useState('file');
-  const navigate = useNavigate(); // 2. Initialize the navigate function
+  const navigate = useNavigate();
 
   const {
     register,
@@ -79,6 +82,8 @@ const AddMedicine = () => {
       const finalCategory =
         data.category === 'Other' ? data.customCategory : data.category;
 
+      const formattedMassUnit = data.massUnit.replace(/\s+/g, ' ').trim();
+
       const medicineData = {
         name: data.name,
         genericName: data.genericName,
@@ -86,21 +91,18 @@ const AddMedicine = () => {
         image: imageUrl,
         category: finalCategory,
         company: data.company,
-        massUnit: data.massUnit,
+        massUnit: formattedMassUnit,
         price: parseFloat(data.price),
         discount: parseInt(data.discount, 10) || 0,
         sellerEmail: user?.email,
         sellerName: user?.displayName,
       };
 
-      // Await the mutation to complete. The hook handles the Swal notification.
       await addMedicine(medicineData);
       reset();
-      // 3. Navigate to the manage page after a successful submission
+
       navigate('/dashboard/seller/manage-medicines');
     } catch (error) {
-      // The useAddMedicine hook already shows a Swal for errors.
-      // We just log the error here for debugging purposes.
       console.error('Failed to add medicine:', error);
     }
   };
@@ -216,13 +218,20 @@ const AddMedicine = () => {
           {/* Mass Unit */}
           <div className="form-control">
             <label className="label font-medium text-gray-700">
-              Mass Unit (e.g., 500mg)
+              Mass Unit (e.g., 500mg, 10ml, 100 IU/vial)
             </label>
             <input
               type="text"
               placeholder="e.g., 500mg"
               className="input-bordered input w-full focus:border-lime-400 focus:ring-lime-400"
-              {...register('massUnit', { required: 'Mass unit is required' })}
+              {...register('massUnit', {
+                required: 'Mass unit is required',
+                pattern: {
+                  value: /^\d+(\.\d+)?\s*.+$/,
+                  message:
+                    'Invalid format. Must start with a number followed by a unit (e.g., "500mg").',
+                },
+              })}
             />
             {errors.massUnit && (
               <p className="mt-1 text-sm text-red-500">

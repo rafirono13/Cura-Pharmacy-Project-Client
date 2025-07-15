@@ -7,10 +7,10 @@ import {
   Package,
   CreditCard,
   XCircle,
+  FileText, // <-- Import the new icon
 } from 'lucide-react';
-
+import usePaymentHistory from '../../../Hooks/usePaymentHistory';
 import Swal from 'sweetalert2';
-import usePaymentHistory from './../../../Hooks/usePaymentHistory';
 
 const UserPaymentHistory = () => {
   const { paymentHistory, isHistoryLoading, cancelPayment, isCancelling } =
@@ -43,7 +43,9 @@ const UserPaymentHistory = () => {
   return (
     <div className="w-full rounded-2xl bg-white p-4 shadow-lg sm:p-6 md:p-8">
       <h2 className="text-3xl font-bold text-gray-800">My Payment History</h2>
-      <p className="mt-1 mb-6 text-gray-500">A record of all your purchases.</p>
+      <p className="mt-1 mb-6 text-gray-500">
+        A record of all your purchases and pending orders.
+      </p>
 
       <div className="overflow-x-auto rounded-lg border">
         <table className="table w-full">
@@ -69,7 +71,11 @@ const UserPaymentHistory = () => {
                       )}
                     </div>
                     <div
-                      className={`mt-1 badge text-xs ${payment.status === 'paid' ? 'badge-success' : 'badge-warning'}`}
+                      className={`mt-1 badge text-xs ${
+                        payment.status === 'paid'
+                          ? 'badge-success'
+                          : 'badge-warning'
+                      }`}
                     >
                       {payment.status}
                     </div>
@@ -88,7 +94,7 @@ const UserPaymentHistory = () => {
                     ৳{payment.amount.toFixed(2)}
                   </td>
                   <td className="px-4 py-3 text-center">
-                    {/* ✅ UI FIX: Show buttons only for pending orders */}
+                    {/* ✅ THE LOGIC FIX */}
                     {payment.status === 'pending' ? (
                       <div className="flex justify-center gap-2">
                         <Link
@@ -106,29 +112,27 @@ const UserPaymentHistory = () => {
                         </button>
                       </div>
                     ) : (
-                      <span className="text-gray-400">-</span>
+                      // If status is 'paid', show the 'View Invoice' button
+                      <Link
+                        to={`/invoice/${payment._id}`}
+                        className="btn text-lime-700 btn-ghost btn-sm"
+                      >
+                        <FileText size={16} /> View Invoice
+                      </Link>
                     )}
                   </td>
                 </tr>
               ))
             ) : (
+              // ... No payments found row
               <tr>
                 <td colSpan="5" className="py-16 text-center">
-                  <div className="flex flex-col items-center justify-center gap-4">
-                    <DollarSign size={48} className="text-gray-300" />
-                    <h3 className="text-xl font-semibold text-gray-700">
-                      No Payments Found
-                    </h3>
-                    <p className="text-gray-500">
-                      You have not made any purchases yet.
-                    </p>
-                    <Link
-                      to="/shop"
-                      className="btn mt-2 bg-lime-300 text-gray-900 hover:bg-lime-400"
-                    >
-                      Start Shopping
-                    </Link>
-                  </div>
+                  <h3 className="text-lg font-semibold text-gray-600">
+                    No Payments Found
+                  </h3>
+                  <p className="text-gray-500">
+                    You have not made any purchases yet.
+                  </p>
                 </td>
               </tr>
             )}
