@@ -25,6 +25,7 @@ import UserPaymentHistory from '../Components/Private/Dashboard/UserPaymentHisto
 import SellerPaymentHistory from '../Components/Private/Dashboard/SellerPaymentHistory';
 import PaymentManagement from '../Components/Private/Dashboard/Admin/PaymentManagement';
 import SalesReport from '../Components/Private/Dashboard/Admin/SalesReport';
+import DashboardHome from '../Components/Private/Dashboard/DashboardHome';
 
 const router = createBrowserRouter([
   {
@@ -71,6 +72,10 @@ const router = createBrowserRouter([
     path: '/dashboard',
     element: <DashBoardLayouts />,
     children: [
+      {
+        index: true,
+        element: <DashboardHome />,
+      },
       {
         path: 'user/payment-history',
         element: <UserPaymentHistory />,
