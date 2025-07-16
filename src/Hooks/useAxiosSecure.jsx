@@ -3,9 +3,8 @@ import { useEffect } from 'react';
 import useAuth from '../Auth/useAuth';
 import { useNavigate } from 'react-router';
 
-// Create a new Axios instance with a base URL
 const axiosSecure = axios.create({
-  baseURL: 'http://localhost:5000', // Your backend URL
+  baseURL: 'http://localhost:5000',
 });
 
 const useAxiosSecure = () => {
@@ -13,11 +12,9 @@ const useAxiosSecure = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // 1. Intercept requests to add the Authorization header
     const requestInterceptor = axiosSecure.interceptors.request.use(
       async (config) => {
         if (user && user.accessToken) {
-          // Add the token to the headers for every secured request
           config.headers.Authorization = `Bearer ${user.accessToken}`;
         }
         return config;
@@ -27,22 +24,26 @@ const useAxiosSecure = () => {
       },
     );
 
-    // 2. Intercept responses to handle auth errors
     const responseInterceptor = axiosSecure.interceptors.response.use(
-      (response) => response, // If the response is successful, just return it
+      (response) => response,
       async (error) => {
         const status = error.response?.status;
-        // If the error is 401 (Unauthorized) or 403 (Forbidden)
-        if (status === 401 || status === 403) {
+
+        // If the error is 401 (Unauthorized - bad/expired token)
+        if (status === 401) {
           // Log the user out and redirect to the login page
           await logOut();
           navigate('/auth/login');
+        }
+        // If the error is 403 (Forbidden - user is logged in but lacks permissions)
+        else if (status === 403) {
+          // Redirect to the dedicated forbidden page
+          navigate('/unauthorized');
         }
         return Promise.reject(error);
       },
     );
 
-    // Cleanup function to remove interceptors when the component unmounts
     return () => {
       axiosSecure.interceptors.request.eject(requestInterceptor);
       axiosSecure.interceptors.response.eject(responseInterceptor);

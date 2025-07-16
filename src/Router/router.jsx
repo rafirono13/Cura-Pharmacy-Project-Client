@@ -26,11 +26,14 @@ import SellerPaymentHistory from '../Components/Private/Dashboard/SellerPaymentH
 import PaymentManagement from '../Components/Private/Dashboard/Admin/PaymentManagement';
 import SalesReport from '../Components/Private/Dashboard/Admin/SalesReport';
 import DashboardHome from '../Components/Private/Dashboard/DashboardHome';
+import ErrorPage from '../Components/Error/ErrorPage';
+import ForbiddenPage from '../Components/Error/ForbiddenPage';
 
 const router = createBrowserRouter([
   {
     path: '/',
     element: <HomeLayout />,
+    errorElement: <ErrorPage />,
     children: [
       {
         index: true,
@@ -52,6 +55,10 @@ const router = createBrowserRouter([
         path: 'invoice/:paymentId',
         element: <Invoice />,
       },
+      {
+        path: 'unauthorized',
+        element: <ForbiddenPage />,
+      },
     ],
   },
   {
@@ -71,6 +78,7 @@ const router = createBrowserRouter([
   {
     path: '/dashboard',
     element: <DashBoardLayouts />,
+    errorElement: <ErrorPage />,
     children: [
       {
         index: true,
