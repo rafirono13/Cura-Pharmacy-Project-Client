@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router';
 import useCart from '../../Hooks/useCart';
 import useAuth from '../../Auth/useAuth';
 import useShop from '../../Hooks/useShop';
+import PageTitle from '../Common/PageTitle';
 
 const Shop = () => {
   const {
@@ -37,7 +38,7 @@ const Shop = () => {
       navigate('/auth/login');
       return;
     }
-    // Ensure we pass a clean object, not one with event handlers etc.
+
     const itemToAdd = {
       _id: medicine._id,
       name: medicine.name,
@@ -50,7 +51,7 @@ const Shop = () => {
   const handleSearch = (e) => {
     e.preventDefault();
     setSearch(searchTerm);
-    setPage(1); // Reset to first page on new search
+    setPage(1);
   };
 
   const openModal = (medicine) => {
@@ -174,6 +175,7 @@ const Shop = () => {
 
   return (
     <div className="container mx-auto px-4 py-8">
+      <PageTitle title="Shop" /> {/* Add the title here */}
       {/* --- Controls: Search and Sort --- */}
       <div className="mb-8 flex flex-col items-center justify-between gap-4 rounded-2xl bg-white p-4 shadow-lg md:flex-row md:p-6">
         <h1 className="text-2xl font-bold text-gray-800 md:text-3xl">
@@ -209,10 +211,8 @@ const Shop = () => {
           </select>
         </div>
       </div>
-
       {/* --- Main Content: Table or Cards --- */}
       {renderContent()}
-
       {/* --- Pagination --- */}
       {totalPages > 1 && (
         <div className="mt-8 flex justify-center">
@@ -245,7 +245,6 @@ const Shop = () => {
           </div>
         </div>
       )}
-
       {/* --- Details Modal (Unchanged) --- */}
       <dialog id="medicine_modal" className="modal">
         <div className="modal-box w-11/12 max-w-2xl">
