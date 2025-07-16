@@ -1,6 +1,7 @@
 import React from 'react';
 import Banner from './Banner';
 import PageTitle from '../Common/PageTitle';
+import CategorySection from './CategorySection';
 
 const Homepage = () => {
   return (
@@ -13,8 +14,7 @@ const Homepage = () => {
 
       {/* --- Other Homepage Sections Go Here --- */}
       <section>
-        <h2 className="text-center text-3xl font-bold">Category Section</h2>
-        {/* Your category cards will go here */}
+        <CategorySection></CategorySection>
       </section>
 
       <section>

@@ -2,6 +2,7 @@ import axios from 'axios';
 import { useEffect } from 'react';
 import useAuth from '../Auth/useAuth';
 import { useNavigate } from 'react-router';
+import { getAuth } from 'firebase/auth';
 
 const axiosSecure = axios.create({
   baseURL: 'http://localhost:5000',
@@ -14,9 +15,15 @@ const useAxiosSecure = () => {
   useEffect(() => {
     const requestInterceptor = axiosSecure.interceptors.request.use(
       async (config) => {
-        if (user && user.accessToken) {
-          config.headers.Authorization = `Bearer ${user.accessToken}`;
+        const auth = getAuth();
+        const currentUser = auth.currentUser;
+
+        if (currentUser) {
+          // 👇 Force refresh the ID token here
+          const token = await currentUser.getIdToken(true);
+          config.headers.Authorization = `Bearer ${token}`;
         }
+
         return config;
       },
       (error) => {
@@ -29,17 +36,13 @@ const useAxiosSecure = () => {
       async (error) => {
         const status = error.response?.status;
 
-        // If the error is 401 (Unauthorized - bad/expired token)
         if (status === 401) {
-          // Log the user out and redirect to the login page
           await logOut();
           navigate('/auth/login');
-        }
-        // If the error is 403 (Forbidden - user is logged in but lacks permissions)
-        else if (status === 403) {
-          // Redirect to the dedicated forbidden page
+        } else if (status === 403) {
           navigate('/unauthorized');
         }
+
         return Promise.reject(error);
       },
     );

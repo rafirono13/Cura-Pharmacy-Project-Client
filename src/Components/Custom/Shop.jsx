@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Search,
   ShoppingCart,
@@ -6,32 +6,60 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useLocation } from 'react-router';
 import useCart from '../../Hooks/useCart';
 import useAuth from '../../Auth/useAuth';
 import useShop from '../../Hooks/useShop';
 import PageTitle from '../Common/PageTitle';
+import { debounce } from 'lodash';
 
 const Shop = () => {
+  const location = useLocation();
   const {
     shopData,
     isShopLoading,
-    search,
     setSearch,
     sort,
     setSort,
+    setCategory,
     page,
     setPage,
   } = useShop();
 
   const { medicines = [], totalPages = 1 } = shopData || {};
 
-  const [searchTerm, setSearchTerm] = useState(search);
+  const [searchTerm, setSearchTerm] = useState('');
   const [selectedMedicine, setSelectedMedicine] = useState(null);
 
   const { user } = useAuth();
   const navigate = useNavigate();
   const { addToCart, isAddingToCart } = useCart();
+
+  // This effect runs when the page loads to check for a category in the URL
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const categoryFromUrl = params.get('category');
+    if (categoryFromUrl) {
+      setCategory(categoryFromUrl);
+    } else {
+      setCategory(''); // Clear category if not in URL
+    }
+  }, [location.search, setCategory]);
+
+  // Debounced search handler for live search
+  const debouncedSearch = useCallback(
+    debounce((term) => {
+      setSearch(term);
+      setPage(1);
+    }, 300), // 300ms delay
+    [setSearch, setPage],
+  );
+
+  const handleSearchChange = (e) => {
+    const term = e.target.value;
+    setSearchTerm(term);
+    debouncedSearch(term);
+  };
 
   const handleAddToCart = (medicine) => {
     if (!user) {
@@ -44,14 +72,10 @@ const Shop = () => {
       name: medicine.name,
       price: medicine.price,
       image: medicine.image,
+      sellerEmail: medicine.sellerEmail,
+      company: medicine.company,
     };
     addToCart(itemToAdd);
-  };
-
-  const handleSearch = (e) => {
-    e.preventDefault();
-    setSearch(searchTerm);
-    setPage(1);
   };
 
   const openModal = (medicine) => {
@@ -60,7 +84,7 @@ const Shop = () => {
   };
 
   const renderContent = () => {
-    if (isShopLoading) {
+    if (isShopLoading && !medicines.length) {
       return (
         <div className="flex h-96 items-center justify-center">
           <span className="loading loading-lg loading-dots text-lime-500"></span>
@@ -175,28 +199,25 @@ const Shop = () => {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <PageTitle title="Shop" /> {/* Add the title here */}
-      {/* --- Controls: Search and Sort --- */}
+      <PageTitle title="Shop" />
       <div className="mb-8 flex flex-col items-center justify-between gap-4 rounded-2xl bg-white p-4 shadow-lg md:flex-row md:p-6">
         <h1 className="text-2xl font-bold text-gray-800 md:text-3xl">
           Our Pharmacy
         </h1>
         <div className="flex w-full flex-col gap-4 sm:flex-row md:w-auto">
-          <form onSubmit={handleSearch} className="relative w-full flex-grow">
+          {/* --- UPDATED SEARCH INPUT --- */}
+          <div className="relative w-full flex-grow">
             <input
               type="text"
-              placeholder="Search medicines..."
+              placeholder="Search medicines, categories..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={handleSearchChange} // Use the new live search handler
               className="input-bordered input w-full rounded-full pr-12"
             />
-            <button
-              type="submit"
-              className="btn absolute top-0 right-0 btn-circle btn-ghost"
-            >
-              <Search size={20} />
-            </button>
-          </form>
+            <span className="absolute top-0 right-0 flex h-full w-12 items-center justify-center">
+              <Search size={20} className="text-gray-400" />
+            </span>
+          </div>
           <select
             value={sort}
             onChange={(e) => {
@@ -211,8 +232,10 @@ const Shop = () => {
           </select>
         </div>
       </div>
+
       {/* --- Main Content: Table or Cards --- */}
       {renderContent()}
+
       {/* --- Pagination --- */}
       {totalPages > 1 && (
         <div className="mt-8 flex justify-center">
@@ -237,7 +260,7 @@ const Shop = () => {
             ))}
             <button
               onClick={() => setPage((prev) => Math.min(prev + 1, totalPages))}
-              disabled={page === totalPages}
+              disabled={page === totalPages || totalPages === 0}
               className="btn join-item"
             >
               <ChevronRight size={16} />

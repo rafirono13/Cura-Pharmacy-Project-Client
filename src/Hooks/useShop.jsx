@@ -5,11 +5,12 @@ import AxiosPublic from '../Config/AxiosPublic';
 const useShop = () => {
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState(''); // 'asc', 'desc', or ''
+  const [category, setCategory] = useState('');
   const [page, setPage] = useState(1);
   const [limit] = useState(10); // Items per page
 
   const { data: shopData = {}, isLoading: isShopLoading } = useQuery({
-    queryKey: ['shop-medicines', search, sort, page, limit],
+    queryKey: ['shop-medicines', search, sort, page, limit, category],
     queryFn: async () => {
       const { data } = await AxiosPublic.get('/medicines', {
         params: {
@@ -17,11 +18,12 @@ const useShop = () => {
           sort,
           page,
           limit,
+          category,
         },
       });
       return data;
     },
-    keepPreviousData: true, // Important for a smooth pagination experience
+    keepPreviousData: true,
   });
 
   return {
@@ -33,6 +35,9 @@ const useShop = () => {
     setSort,
     page,
     setPage,
+    limit,
+    category,
+    setCategory,
   };
 };
 
