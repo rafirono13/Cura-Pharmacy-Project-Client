@@ -1,45 +1,41 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react'; // Import useState
 import useAuth from '../../Auth/useAuth';
 import useAxiosSecure from '../useAxiosSecure';
 import Swal from 'sweetalert2';
-import useUserRole from '../../Hooks/useUserRole';
 
 const useSellerMedicines = () => {
   const axiosSecure = useAxiosSecure();
   const { user, loading: authLoading } = useAuth();
-  const { role, isRoleLoading } = useUserRole();
   const queryClient = useQueryClient();
 
-  // Fetch Medicines based on the LOGGED-IN user's email, regardless of role.
+  const [search, setSearch] = useState('');
+
   const {
-    data: medicines = [],
+    data: medicinesData = {},
     isLoading: isMedicinesLoading,
     error: medicinesError,
   } = useQuery({
-    // ✅ The Fix: We removed the role dependency. This query now ALWAYS fetches for the logged-in user.
     enabled: !authLoading && !!user?.email,
-    queryKey: ['my-medicines', user?.email], // Changed queryKey to be more specific
+
+    queryKey: ['my-medicines', user?.email, search],
     queryFn: async () => {
-      if (!user?.email) return [];
-      // This URL now correctly fetches only the medicines for the currently authenticated user.
-      const url = `/medicines?sellerEmail=${user.email}`;
-      console.log(`Fetching personal medicines from URL: ${url}`);
+      if (!user?.email) return { medicines: [] };
+
+      const url = `/medicines?sellerEmail=${user.email}&search=${search}`;
       const { data } = await axiosSecure.get(url);
       return data;
     },
   });
 
-  // --- Update a Medicine (No changes needed) ---
+  // --- Update a Medicine ---
   const { mutateAsync: updateMedicine, isPending: isUpdating } = useMutation({
     mutationFn: async ({ id, updatedData }) => {
       const { data } = await axiosSecure.patch(`/medicines/${id}`, updatedData);
       return data;
     },
     onSuccess: (data, { id }) => {
-      // This invalidation is now simpler and more accurate.
-      queryClient.invalidateQueries({
-        queryKey: ['my-medicines', user?.email],
-      });
+      queryClient.invalidateQueries({ queryKey: ['my-medicines'] });
       queryClient.invalidateQueries({ queryKey: ['medicine', id] });
       Swal.fire({
         title: 'Updated!',
@@ -66,9 +62,7 @@ const useSellerMedicines = () => {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ['medicines', user?.email, role],
-      });
+      queryClient.invalidateQueries({ queryKey: ['my-medicines'] });
       Swal.fire({
         title: 'Deleted!',
         text: 'The medicine has been removed from your inventory.',
@@ -88,13 +82,14 @@ const useSellerMedicines = () => {
   });
 
   return {
-    medicines,
+    medicines: medicinesData.medicines || [],
     isLoading: authLoading || isMedicinesLoading,
     medicinesError,
     updateMedicine,
     isUpdating,
     deleteMedicine,
     isDeleting,
+    setSearch,
   };
 };
 

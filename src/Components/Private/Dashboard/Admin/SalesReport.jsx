@@ -9,6 +9,8 @@ import {
   AlertCircle,
   TrendingUp,
   Package,
+  User,
+  Tag,
 } from 'lucide-react';
 import { CSVLink } from 'react-csv';
 import jsPDF from 'jspdf';
@@ -19,23 +21,25 @@ import useSalesReport from '../../../../Hooks/Admin/useSalesReport';
 const SalesReport = () => {
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
-
-  // The ref will now point to our single, responsive table
   const tableRef = useRef(null);
 
   const { reportData, isReportLoading } = useSalesReport(startDate, endDate);
 
-  // This hook will now correctly get the ref once the table is rendered
   const { onDownload } = useDownloadExcel({
     currentTableRef: tableRef.current,
     filename: `Cura-Sales-Report-${new Date().toISOString().split('T')[0]}`,
     sheet: 'SalesData',
   });
 
-  const totalRevenue = useMemo(
-    () => reportData.reduce((acc, item) => acc + item.totalPrice, 0),
-    [reportData],
-  );
+  const { totalRevenue, totalItems, averageSale } = useMemo(() => {
+    const revenue = reportData.reduce((acc, item) => acc + item.totalPrice, 0);
+    const items = reportData.length;
+    return {
+      totalRevenue: revenue,
+      totalItems: items,
+      averageSale: items > 0 ? revenue / items : 0,
+    };
+  }, [reportData]);
 
   const csvHeaders = [
     { label: 'Medicine Name', key: 'medicineName' },
@@ -73,9 +77,9 @@ const SalesReport = () => {
   };
 
   return (
-    <div className="min-h-scree p-4 sm:p-6">
+    <div className="p-4 sm:p-6">
       <div className="mx-auto max-w-7xl space-y-8">
-        {/* Header and Filter sections remain the same */}
+        {/* Header and Filter sections are already well-designed */}
         <div className="text-center">
           <h1 className="text-4xl font-bold text-gray-900 sm:text-5xl">
             Sales Report
@@ -92,10 +96,9 @@ const SalesReport = () => {
               Date Range Filter
             </h2>
             <p className="mt-1 text-gray-500">
-              Select your desired date range to generate detailed sales reports
+              Select your desired date range to generate reports
             </p>
           </div>
-
           <div className="flex flex-col items-center justify-between gap-6 lg:flex-row">
             <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:w-auto lg:flex-1">
               <div className="dropdown w-full">
@@ -138,7 +141,6 @@ const SalesReport = () => {
                 </div>
               </div>
             </div>
-
             <div className="flex w-full shrink-0 gap-3 sm:w-auto">
               <button
                 onClick={onDownload}
@@ -147,6 +149,7 @@ const SalesReport = () => {
               >
                 <FileDown size={18} /> Excel
               </button>
+              {/* Other export buttons remain the same */}
               <CSVLink
                 data={reportData}
                 headers={csvHeaders}
@@ -167,105 +170,134 @@ const SalesReport = () => {
         </div>
 
         {/* Report Content */}
-        <div className="rounded-3xl bg-white shadow-xl ring-1 ring-gray-200">
-          <div className="p-6 sm:p-8">
-            <h3 className="mb-6 flex items-center gap-2 text-2xl font-semibold text-gray-800">
-              <BarChart className="h-6 w-6 text-green-600" />
-              Sales Analytics
-            </h3>
-
-            {isReportLoading ? (
-              <div className="flex h-96 items-center justify-center">
-                <div className="text-center">
-                  <div className="loading mb-4 loading-lg loading-dots text-indigo-600"></div>
-                  <p className="font-medium text-gray-500">
-                    Loading sales data...
-                  </p>
+        <div className="rounded-3xl bg-white p-6 shadow-xl ring-1 ring-gray-200 sm:p-8">
+          <h3 className="mb-6 flex items-center gap-2 text-2xl font-semibold text-gray-800">
+            <BarChart className="h-6 w-6 text-green-600" />
+            Sales Analytics
+          </h3>
+          {isReportLoading ? (
+            <div className="flex h-96 items-center justify-center">
+              <span className="loading loading-lg loading-dots text-indigo-600"></span>
+            </div>
+          ) : !startDate || !endDate ? (
+            <div className="py-20 text-center">
+              <h3 className="text-2xl font-semibold">
+                Ready to Generate Report
+              </h3>
+              <p>Select dates to view analytics.</p>
+            </div>
+          ) : reportData.length > 0 ? (
+            <div className="space-y-8">
+              {/* Statistics Cards */}
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="stat place-items-center rounded-2xl bg-gradient-to-br from-green-50 to-emerald-100 p-4 shadow-md ring-1 ring-green-200">
+                  <div className="stat-figure text-green-600">
+                    <TrendingUp size={32} />
+                  </div>
+                  <div className="stat-title">Total Revenue</div>
+                  <div className="stat-value text-green-600">
+                    ৳{totalRevenue.toFixed(2)}
+                  </div>
+                  <div className="stat-desc">
+                    Across {totalItems} transactions
+                  </div>
+                </div>
+                <div className="stat place-items-center rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-100 p-4 shadow-md ring-1 ring-blue-200">
+                  <div className="stat-figure text-blue-600">
+                    <Package size={32} />
+                  </div>
+                  <div className="stat-title">Total Items Sold</div>
+                  <div className="stat-value text-blue-600">{totalItems}</div>
+                  <div className="stat-desc">Medicine sales recorded</div>
+                </div>
+                <div className="stat place-items-center rounded-2xl bg-gradient-to-br from-purple-50 to-pink-100 p-4 shadow-md ring-1 ring-purple-200">
+                  <div className="stat-figure text-purple-600">
+                    <BarChart size={32} />
+                  </div>
+                  <div className="stat-title">Average Sale</div>
+                  <div className="stat-value text-purple-600">
+                    ৳{averageSale.toFixed(2)}
+                  </div>
+                  <div className="stat-desc">Per transaction</div>
                 </div>
               </div>
-            ) : !startDate || !endDate ? (
-              <div className="py-20 text-center">
-                <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-indigo-100 to-purple-100">
-                  <BarChart size={48} className="text-indigo-600" />
-                </div>
-                <h3 className="mb-2 text-2xl font-semibold text-gray-700">
-                  Ready to Generate Report
-                </h3>
-                <p className="mx-auto max-w-md text-gray-500">
-                  Select both start and end dates above to view comprehensive
-                  sales analytics and generate detailed reports.
-                </p>
-              </div>
-            ) : reportData.length > 0 ? (
-              <div className="space-y-8">
-                {/* Statistics Cards */}
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-                  <div className="stats bg-gradient-to-br from-green-50 to-emerald-50 shadow-lg ring-1 ring-green-200">
-                    <div className="stat">
-                      <div className="stat-figure text-green-600">
-                        <TrendingUp size={32} />
-                      </div>
-                      <div className="stat-title text-green-700">
-                        Total Revenue
-                      </div>
-                      <div className="stat-value text-green-600">
-                        ৳{totalRevenue.toFixed(2)}
-                      </div>
-                      <div className="stat-desc text-green-600">
-                        Across {reportData.length} transactions
-                      </div>
-                    </div>
-                  </div>
-                  <div className="stats bg-gradient-to-br from-blue-50 to-indigo-50 shadow-lg ring-1 ring-blue-200">
-                    <div className="stat">
-                      <div className="stat-figure text-blue-600">
-                        <Package size={32} />
-                      </div>
-                      <div className="stat-title text-blue-700">
-                        Total Items
-                      </div>
-                      <div className="stat-value text-blue-600">
-                        {reportData.length}
-                      </div>
-                      <div className="stat-desc text-blue-600">
-                        Medicine sales recorded
-                      </div>
-                    </div>
-                  </div>
-                  <div className="stats bg-gradient-to-br from-purple-50 to-pink-50 shadow-lg ring-1 ring-purple-200">
-                    <div className="stat">
-                      <div className="stat-figure text-purple-600">
-                        <BarChart size={32} />
-                      </div>
-                      <div className="stat-title text-purple-700">
-                        Average Sale
-                      </div>
-                      <div className="stat-value text-purple-600">
-                        ৳{(totalRevenue / reportData.length).toFixed(2)}
-                      </div>
-                      <div className="stat-desc text-purple-600">
-                        Per transaction
-                      </div>
-                    </div>
-                  </div>
+
+              {/* --- Wrapper for Dual Layout --- */}
+              <div>
+                {/* --- Visually Hidden Table for Excel Export (sr-only) --- */}
+                <div className="sr-only">
+                  <table ref={tableRef}>
+                    <thead>
+                      <tr>
+                        <th>Medicine Name</th>
+                        <th>Seller Email</th>
+                        <th>Buyer Email</th>
+                        <th>Sale Date</th>
+                        <th>Quantity</th>
+                        <th>Unit Price</th>
+                        <th>Total Price</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {reportData.map((item, index) => (
+                        <tr key={index}>
+                          <td>{item.medicineName}</td>
+                          <td>{item.sellerEmail}</td>
+                          <td>{item.buyerEmail}</td>
+                          <td>
+                            {new Date(item.saleDate).toLocaleDateString(
+                              'en-GB',
+                            )}
+                          </td>
+                          <td>{item.quantity}</td>
+                          <td>{item.unitPrice}</td>
+                          <td>{item.totalPrice}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
 
-                {/* ✅ 3. RESPONSIVE TABLE WRAPPER */}
-                {/* This div makes the table scroll horizontally on small screens */}
-                <div className="overflow-x-auto rounded-2xl border border-gray-200">
-                  <table ref={tableRef} className="table w-full">
+                {/* --- Mobile View: Card List --- */}
+                <div className="mt-6 space-y-4 md:hidden">
+                  {reportData.map((item, index) => (
+                    <div
+                      key={index}
+                      className="rounded-2xl border bg-white p-4 shadow-md transition-all hover:shadow-lg"
+                    >
+                      <div className="flex items-start justify-between">
+                        <p className="text-lg font-bold text-gray-800">
+                          {item.medicineName}
+                        </p>
+                        <p className="font-mono text-lg font-semibold text-green-600">
+                          ৳{item.totalPrice.toFixed(2)}
+                        </p>
+                      </div>
+                      <div className="mt-3 space-y-2 text-sm text-gray-500">
+                        <p className="flex items-center gap-2">
+                          <User size={14} /> {item.buyerEmail}
+                        </p>
+                        <p className="flex items-center gap-2">
+                          <CalendarIcon size={14} />{' '}
+                          {new Date(item.saleDate).toLocaleDateString('en-GB')}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* --- Desktop View: Scrollable Table --- */}
+                <div className="hidden overflow-x-auto rounded-2xl border border-gray-200 md:block">
+                  <table className="table w-full">
                     <thead className="bg-gradient-to-r from-gray-50 to-gray-100">
                       <tr>
-                        <th className="py-4 text-xs font-semibold tracking-wider text-gray-700 uppercase">
+                        <th className="py-4 text-left text-xs font-semibold tracking-wider text-gray-700 uppercase">
                           Medicine Name
                         </th>
-                        <th className="py-4 text-xs font-semibold tracking-wider text-gray-700 uppercase">
-                          Seller Email
-                        </th>
-                        <th className="py-4 text-xs font-semibold tracking-wider text-gray-700 uppercase">
+                        <th className="py-4 text-left text-xs font-semibold tracking-wider text-gray-700 uppercase">
                           Buyer Email
                         </th>
-                        <th className="py-4 text-xs font-semibold tracking-wider text-gray-700 uppercase">
+                        <th className="py-4 text-left text-xs font-semibold tracking-wider text-gray-700 uppercase">
                           Sale Date
                         </th>
                         <th className="py-4 text-right text-xs font-semibold tracking-wider text-gray-700 uppercase">
@@ -275,15 +307,9 @@ const SalesReport = () => {
                     </thead>
                     <tbody className="divide-y divide-gray-200">
                       {reportData.map((item, index) => (
-                        <tr
-                          key={index}
-                          className="transition-all duration-200 hover:bg-gradient-to-r hover:from-gray-50 hover:to-blue-50"
-                        >
+                        <tr key={index} className="hover:bg-gray-50">
                           <td className="py-4 font-medium text-gray-900">
                             {item.medicineName}
-                          </td>
-                          <td className="py-4 text-gray-600">
-                            {item.sellerEmail}
                           </td>
                           <td className="py-4 text-gray-600">
                             {item.buyerEmail}
@@ -302,21 +328,13 @@ const SalesReport = () => {
                   </table>
                 </div>
               </div>
-            ) : (
-              <div className="py-20 text-center">
-                <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-orange-100 to-red-100">
-                  <AlertCircle size={48} className="text-orange-600" />
-                </div>
-                <h3 className="mb-2 text-2xl font-semibold text-gray-700">
-                  No Sales Found
-                </h3>
-                <p className="mx-auto max-w-md text-gray-500">
-                  There were no sales recorded in the selected date range. Try
-                  adjusting your date filters or check back later.
-                </p>
-              </div>
-            )}
-          </div>
+            </div>
+          ) : (
+            <div className="py-20 text-center">
+              <h3 className="text-2xl font-semibold">No Sales Found</h3>
+              <p>There were no sales in this date range.</p>
+            </div>
+          )}
         </div>
       </div>
     </div>

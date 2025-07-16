@@ -22,25 +22,20 @@ const Invoice = () => {
   });
 
   const handleDownloadPdf = () => {
+    // This logic is untouched as it's not related to display
     if (!payment) return;
     setIsDownloading(true);
 
     const doc = new jsPDF();
-
-    // --- Header Section ---
-    // We can't use the logo image directly here without more complexity,
-    // so we'll use text. For a logo, html2canvas is needed.
     doc.setFontSize(20);
     doc.setFont('helvetica', 'bold');
     doc.text('Cura Pharmacy', 14, 22);
     doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
     doc.text('Your Health, Our Priority', 14, 28);
-
     doc.setFontSize(16);
     doc.setFont('helvetica', 'bold');
     doc.text('INVOICE', 200, 22, { align: 'right' });
-
     doc.setFontSize(10);
     doc.text(
       `Date: ${new Date(payment.createdAt).toLocaleDateString('en-GB')}`,
@@ -51,15 +46,11 @@ const Invoice = () => {
     doc.text(`Transaction ID: ${payment.transactionId}`, 200, 34, {
       align: 'right',
     });
-
-    // --- Billed To Section ---
     doc.setFontSize(12);
     doc.setFont('helvetica', 'bold');
     doc.text('Billed To:', 14, 50);
     doc.setFont('helvetica', 'normal');
     doc.text(payment.userEmail, 14, 56);
-
-    // --- Items Table ---
     autoTable(doc, {
       startY: 65,
       head: [['Item', 'Quantity', 'Unit Price', 'Total']],
@@ -69,11 +60,9 @@ const Invoice = () => {
         `BDT ${item.price.toFixed(2)}`,
         `BDT ${(item.price * item.quantity).toFixed(2)}`,
       ]),
-      headStyles: { fillColor: [243, 244, 246] }, // gray-100
+      headStyles: { fillColor: [54, 54, 54] },
       theme: 'grid',
     });
-
-    // --- Grand Total Section ---
     const finalY = doc.lastAutoTable.finalY;
     doc.setFontSize(12);
     doc.setFont('helvetica', 'bold');
@@ -81,14 +70,11 @@ const Invoice = () => {
     doc.text(`BDT ${payment.amount.toFixed(2)}`, 200, finalY + 15, {
       align: 'right',
     });
-
-    // --- Footer ---
     doc.setFontSize(10);
     doc.setTextColor(150);
     doc.text('Thank you for your purchase!', 105, finalY + 30, {
       align: 'center',
     });
-
     doc.save(`invoice-${payment.transactionId || paymentId}.pdf`);
     setIsDownloading(false);
   };
@@ -112,22 +98,28 @@ const Invoice = () => {
 
   return (
     <div className="container mx-auto px-4 py-12">
-      {/* The visible invoice remains for the user to see on screen */}
       <div className="mx-auto max-w-4xl rounded-lg border bg-white p-4 shadow-lg sm:p-8">
         <div className="bg-white p-4 sm:p-8">
-          <header className="flex items-center justify-between border-b pb-8">
-            <div>
-              <img src={logo} alt="Cura Logo" className="h-16 w-16" />
-              <h1 className="text-2xl font-bold text-gray-800">
-                Cura Pharmacy
-              </h1>
-              <p className="text-gray-500">Your Health, Our Priority</p>
+          {/* --- Responsive Header --- */}
+          <header className="flex flex-col items-start gap-4 border-b pb-8 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-4">
+              <img
+                src={logo}
+                alt="Cura Logo"
+                className="h-12 w-12 sm:h-16 sm:w-16"
+              />
+              <div>
+                <h1 className="text-2xl font-bold text-gray-800">
+                  Cura Pharmacy
+                </h1>
+                <p className="text-gray-500">Your Health, Our Priority</p>
+              </div>
             </div>
-            <div className="text-right">
-              <h2 className="text-4xl font-bold text-gray-700 uppercase">
+            <div className="w-full text-left sm:w-auto sm:text-right">
+              <h2 className="text-3xl font-bold text-gray-700 uppercase sm:text-4xl">
                 Invoice
               </h2>
-              <p className="text-gray-500">
+              <p className="text-sm text-gray-500">
                 <strong>Date:</strong>{' '}
                 {new Date(payment.createdAt).toLocaleDateString('en-GB')}
               </p>
@@ -143,7 +135,8 @@ const Invoice = () => {
               <p className="text-gray-700">{payment.userEmail}</p>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* --- Desktop View: Table (Hidden on small screens) --- */}
+            <div className="hidden overflow-x-auto sm:block">
               <table className="min-w-full text-left">
                 <thead className="bg-gray-100">
                   <tr>
@@ -170,17 +163,32 @@ const Invoice = () => {
               </table>
             </div>
 
+            {/* --- Mobile View: List (Visible only on small screens) --- */}
+            <div className="space-y-3 sm:hidden">
+              <h4 className="font-semibold">Items</h4>
+              {payment.items.map((item) => (
+                <div key={item.medicineId} className="rounded-md border p-3">
+                  <p className="font-semibold text-gray-800">{item.name}</p>
+                  <div className="mt-1 flex justify-between text-sm text-gray-600">
+                    <span>
+                      {item.quantity} x{' '}
+                      <span className="font-mono">
+                        ৳{item.price.toFixed(2)}
+                      </span>
+                    </span>
+                    <span className="font-mono font-semibold text-gray-800">
+                      ৳{(item.price * item.quantity).toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
             <div className="mt-8 flex justify-end">
               <div className="w-full max-w-xs space-y-2">
-                <div className="flex justify-between">
-                  <span className="font-semibold">Subtotal</span>
-                  <span className="font-mono">
-                    ৳{payment.amount.toFixed(2)}
-                  </span>
-                </div>
-                <div className="flex justify-between border-t pt-2 text-xl font-bold text-gray-800">
+                <div className="flex justify-between font-semibold">
                   <span>Grand Total</span>
-                  <span className="font-mono">
+                  <span className="font-mono text-xl">
                     ৳{payment.amount.toFixed(2)}
                   </span>
                 </div>

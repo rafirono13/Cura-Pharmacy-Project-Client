@@ -1,14 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router';
-import {
-  DollarSign,
-  ListOrdered,
-  Calendar,
-  Package,
-  CreditCard,
-  XCircle,
-  FileText, // <-- Import the new icon
-} from 'lucide-react';
+import { CreditCard, XCircle, FileText, Calendar, Package } from 'lucide-react';
 import usePaymentHistory from '../../../Hooks/usePaymentHistory';
 import Swal from 'sweetalert2';
 
@@ -47,7 +39,8 @@ const UserPaymentHistory = () => {
         A record of all your purchases and pending orders.
       </p>
 
-      <div className="overflow-x-auto rounded-lg border">
+      {/* --- Desktop View: Table (Hidden on small screens) --- */}
+      <div className="hidden overflow-x-auto rounded-lg border md:block">
         <table className="table w-full">
           <thead className="bg-gray-50 text-sm text-gray-700 uppercase">
             <tr>
@@ -64,9 +57,7 @@ const UserPaymentHistory = () => {
                 <tr key={payment._id} className="hover:bg-gray-50">
                   <td className="px-4 py-3">
                     <div className="font-mono text-xs">
-                      {payment.transactionId ? (
-                        payment.transactionId
-                      ) : (
+                      {payment.transactionId || (
                         <span className="text-gray-400">Awaiting Payment</span>
                       )}
                     </div>
@@ -94,7 +85,6 @@ const UserPaymentHistory = () => {
                     ৳{payment.amount.toFixed(2)}
                   </td>
                   <td className="px-4 py-3 text-center">
-                    {/* ✅ THE LOGIC FIX */}
                     {payment.status === 'pending' ? (
                       <div className="flex justify-center gap-2">
                         <Link
@@ -112,7 +102,6 @@ const UserPaymentHistory = () => {
                         </button>
                       </div>
                     ) : (
-                      // If status is 'paid', show the 'View Invoice' button
                       <Link
                         to={`/invoice/${payment._id}`}
                         className="btn text-lime-700 btn-ghost btn-sm"
@@ -124,7 +113,6 @@ const UserPaymentHistory = () => {
                 </tr>
               ))
             ) : (
-              // ... No payments found row
               <tr>
                 <td colSpan="5" className="py-16 text-center">
                   <h3 className="text-lg font-semibold text-gray-600">
@@ -138,6 +126,97 @@ const UserPaymentHistory = () => {
             )}
           </tbody>
         </table>
+      </div>
+
+      {/* --- Mobile View: Cards (Visible only on small screens) --- */}
+      <div className="space-y-4 md:hidden">
+        {paymentHistory.length > 0 ? (
+          paymentHistory.map((payment) => (
+            <div
+              key={payment._id}
+              className="rounded-lg border bg-white p-4 shadow"
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <div
+                    className={`badge text-xs font-semibold ${
+                      payment.status === 'paid'
+                        ? 'badge-success'
+                        : 'badge-warning'
+                    }`}
+                  >
+                    {payment.status}
+                  </div>
+                  <div className="mt-2 text-lg font-bold text-gray-800">
+                    ৳{payment.amount.toFixed(2)}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="flex items-center gap-1 text-sm text-gray-500">
+                    <Calendar size={14} />
+                    <span>
+                      {new Date(payment.createdAt).toLocaleDateString('en-GB')}
+                    </span>
+                  </div>
+                  <p className="mt-1 font-mono text-xs break-all text-gray-400">
+                    {payment.transactionId || 'N/A'}
+                  </p>
+                </div>
+              </div>
+              <div className="divider my-3"></div>
+              <div>
+                <h4 className="mb-2 flex items-center gap-2 font-semibold text-gray-600">
+                  <Package size={16} /> Items
+                </h4>
+                <div className="space-y-1 text-sm text-gray-700">
+                  {payment.items.map((item) => (
+                    <div key={item.medicineId} className="flex justify-between">
+                      <span>
+                        {item.name}{' '}
+                        <span className="text-gray-500">x{item.quantity}</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="mt-4">
+                {payment.status === 'pending' ? (
+                  <div className="flex items-center gap-2">
+                    <Link
+                      to={`/checkout/${payment._id}`}
+                      className="btn flex-1 text-white btn-sm btn-success"
+                    >
+                      <CreditCard size={16} /> Pay Now
+                    </Link>
+                    <button
+                      onClick={() => handleCancel(payment._id)}
+                      className="btn text-white btn-sm btn-error"
+                      disabled={isCancelling}
+                    >
+                      <XCircle size={16} />
+                    </button>
+                  </div>
+                ) : (
+                  <Link
+                    to={`/invoice/${payment._id}`}
+                    className="btn w-full text-lime-700 btn-ghost btn-sm"
+                  >
+                    <FileText size={16} /> View Invoice
+                  </Link>
+                )}
+              </div>
+            </div>
+          ))
+        ) : (
+          <div className="py-16 text-center">
+            <h3 className="text-lg font-semibold text-gray-600">
+              No Payments Found
+            </h3>
+            <p className="text-gray-500">
+              You have not made any purchases yet.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );
