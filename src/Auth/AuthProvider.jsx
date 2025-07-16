@@ -46,9 +46,6 @@ const AuthProvider = ({ children }) => {
       displayName: name,
       photoURL: photo,
     }).then(() => {
-      // THE FIX: After updating the profile in Firebase, we manually
-      // update our local 'user' state. This makes sure the UI (like the navbar)
-      // gets the new photoURL and displayName instantly, fixing the broken image issue.
       if (auth.currentUser) {
         setUser({
           ...auth.currentUser,
@@ -69,7 +66,6 @@ const AuthProvider = ({ children }) => {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
-      console.log('Current user from observer:', currentUser);
       setLoading(false);
     });
     return () => unsubscribe();

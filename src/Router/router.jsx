@@ -5,9 +5,6 @@ import AuthLayout from '../Layouts/AuthLayout';
 import Login from '../Components/Common/Auth Pages/Login';
 import Register from '../Components/Common/Auth Pages/register';
 import DashBoardLayouts from '../Layouts/DashBoardLayouts';
-import UserPanel from '../Components/Private/Dashboard/UserPanel';
-import AdminPanel from './../Components/Private/Dashboard/AdminPanel';
-import SellerPanel from './../Components/Private/Dashboard/SellerPanel';
 import UserProfile from '../Components/Private/Dashboard/UserProfile';
 import AddMedicine from '../Components/Private/Dashboard/AddMedicine';
 import ManageMedicines from './../Components/Private/Dashboard/ManageMedicines';
@@ -26,6 +23,10 @@ import SellerPaymentHistory from '../Components/Private/Dashboard/SellerPaymentH
 import PaymentManagement from '../Components/Private/Dashboard/Admin/PaymentManagement';
 import SalesReport from '../Components/Private/Dashboard/Admin/SalesReport';
 import DashboardHome from '../Components/Private/Dashboard/DashboardHome';
+
+import PrivateRoute from './../Auth/PrivateRoute';
+import AdminRoute from './../Auth/AdminRoute';
+import SellerRoute from './../Auth/SellerRoute';
 import ErrorPage from '../Components/Error/ErrorPage';
 import ForbiddenPage from '../Components/Error/ForbiddenPage';
 
@@ -44,16 +45,29 @@ const router = createBrowserRouter([
         element: <Shop />,
       },
       {
+        // Cart, Checkout, and Invoice should only be accessible by logged-in users
         path: 'cart',
-        element: <Cart />,
+        element: (
+          <PrivateRoute>
+            <Cart />
+          </PrivateRoute>
+        ),
       },
       {
         path: 'checkout/:paymentId',
-        element: <Checkout />,
+        element: (
+          <PrivateRoute>
+            <Checkout />
+          </PrivateRoute>
+        ),
       },
       {
         path: 'invoice/:paymentId',
-        element: <Invoice />,
+        element: (
+          <PrivateRoute>
+            <Invoice />
+          </PrivateRoute>
+        ),
       },
       {
         path: 'unauthorized',
@@ -77,73 +91,118 @@ const router = createBrowserRouter([
   },
   {
     path: '/dashboard',
-    element: <DashBoardLayouts />,
+    element: (
+      <PrivateRoute>
+        <DashBoardLayouts />
+      </PrivateRoute>
+    ),
     errorElement: <ErrorPage />,
     children: [
+      // --- General Authenticated Routes ---
       {
         index: true,
         element: <DashboardHome />,
       },
       {
-        path: 'user/payment-history',
-        element: <UserPaymentHistory />,
-      },
-      {
         path: 'user-profile',
         element: <UserProfile />,
       },
+      // --- User-Specific Routes ---
+      {
+        path: 'user/payment-history',
+        element: <UserPaymentHistory />,
+      },
+
+      // --- Admin-Specific Routes ---
       {
         path: 'admin/manage-users',
-        element: <ManageUsers />,
+        element: (
+          <AdminRoute>
+            <ManageUsers />
+          </AdminRoute>
+        ),
       },
       {
         path: 'admin/manage-banners',
-        element: <ManageBanners></ManageBanners>,
+        element: (
+          <AdminRoute>
+            <ManageBanners />
+          </AdminRoute>
+        ),
       },
       {
         path: 'admin/manage-category',
-        element: <ManageCategory />,
+        element: (
+          <AdminRoute>
+            <ManageCategory />
+          </AdminRoute>
+        ),
       },
       {
         path: 'admin/manage-all-medicines',
-        element: <ManageAllMedicines />,
+        element: (
+          <AdminRoute>
+            <ManageAllMedicines />
+          </AdminRoute>
+        ),
       },
       {
         path: 'admin/payment-management',
-        element: <PaymentManagement />,
+        element: (
+          <AdminRoute>
+            <PaymentManagement />
+          </AdminRoute>
+        ),
       },
       {
         path: 'admin/sales-report',
-        element: <SalesReport />,
+        element: (
+          <AdminRoute>
+            <SalesReport />
+          </AdminRoute>
+        ),
       },
 
-      // {
-      //   path: 'admin',
-      //   element: <AdminPanel />,
-      // },
-      // {
-      //   path: 'seller',
-      //   element: <SellerPanel />,
-      // },
+      // --- Seller-Specific Routes ---
       {
         path: 'seller/add-medicine',
-        element: <AddMedicine />,
+        element: (
+          <SellerRoute>
+            <AddMedicine />
+          </SellerRoute>
+        ),
       },
       {
         path: 'seller/manage-medicines',
-        element: <ManageMedicines />,
+        element: (
+          <SellerRoute>
+            <ManageMedicines />
+          </SellerRoute>
+        ),
       },
       {
         path: 'seller/update-medicine/:id',
-        element: <UpdateMedicine />,
+        element: (
+          <SellerRoute>
+            <UpdateMedicine />
+          </SellerRoute>
+        ),
       },
       {
         path: 'seller/ask-for-advertisement',
-        element: <AskForAd />,
+        element: (
+          <SellerRoute>
+            <AskForAd />
+          </SellerRoute>
+        ),
       },
       {
         path: 'seller/payment-history',
-        element: <SellerPaymentHistory />,
+        element: (
+          <SellerRoute>
+            <SellerPaymentHistory />
+          </SellerRoute>
+        ),
       },
     ],
   },
