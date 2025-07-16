@@ -43,6 +43,7 @@ const DashBoardLayouts = () => {
 
   const adminLinks = (
     <>
+      <div className={headerStyle}>Admin Panel</div>
       <NavLink
         to="/dashboard/admin/manage-users"
         className={({ isActive }) =>
@@ -96,6 +97,7 @@ const DashBoardLayouts = () => {
 
   const sellerLinks = (
     <>
+      <div className={headerStyle}>Seller Menu</div>
       <NavLink
         to="/dashboard/seller/add-medicine"
         className={({ isActive }) =>
@@ -133,6 +135,7 @@ const DashBoardLayouts = () => {
 
   const userLinks = (
     <>
+      <div className={headerStyle}>My Account</div>
       <NavLink
         to="/dashboard/user/payment-history"
         className={({ isActive }) =>
@@ -154,7 +157,7 @@ const DashBoardLayouts = () => {
       </div>
       <div className="flex-1 overflow-auto py-2">
         <nav className="grid items-start px-4 text-sm">
-          {/* --- Main Navigation Links --- */}
+          {/* Common Links for All Roles */}
           <NavLink
             to="/dashboard"
             end
@@ -164,7 +167,6 @@ const DashBoardLayouts = () => {
           >
             <LayoutGrid className="h-4 w-4" /> Dashboard Home
           </NavLink>
-          {/* --- THE FIX: Added Update Profile Link Here --- */}
           <NavLink
             to="/dashboard/user-profile"
             className={({ isActive }) =>
@@ -173,35 +175,18 @@ const DashBoardLayouts = () => {
           >
             <UserCog className="h-4 w-4" /> Update Profile
           </NavLink>
-
           <div className={dividerStyle}></div>
 
+          {/* Role-Specific Links */}
           {isRoleLoading ? (
             <div className="flex justify-center p-4">
               <span className="loading loading-md loading-dots text-lime-500"></span>
             </div>
           ) : (
             <>
-              {role === 'admin' && (
-                <>
-                  <div className={headerStyle}>Admin Panel</div>
-                  {adminLinks}
-                  <div className={dividerStyle}></div>
-                </>
-              )}
-              {(role === 'admin' || role === 'seller') && (
-                <>
-                  <div className={headerStyle}>Seller View</div>
-                  {sellerLinks}
-                  <div className={dividerStyle}></div>
-                </>
-              )}
-              {(role === 'admin' || role === 'user') && (
-                <>
-                  <div className={headerStyle}>User View</div>
-                  {userLinks}
-                </>
-              )}
+              {role === 'admin' && adminLinks}
+              {role === 'seller' && sellerLinks}
+              {role === 'user' && userLinks}
             </>
           )}
         </nav>
@@ -209,6 +194,7 @@ const DashBoardLayouts = () => {
     </div>
   );
 
+  // ... rest of the component remains the same (header, mobile sidebar logic, etc.)
   return (
     <div className="grid min-h-screen w-full lg:grid-cols-[280px_1fr]">
       <aside className="hidden border-r bg-gray-50/70 lg:block">

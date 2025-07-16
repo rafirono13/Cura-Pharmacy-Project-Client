@@ -5,7 +5,6 @@ import useAdvertisements from '../../../Hooks/Sellers/useAdvertisement';
 import useAuth from '../../../Auth/useAuth';
 
 const AskForAd = () => {
-  // --- Hooks ---
   const { sellerMedicines, submittedAds, isLoading, submitAd, isSubmittingAd } =
     useAdvertisements();
   const { user } = useAuth();
@@ -16,9 +15,7 @@ const AskForAd = () => {
     formState: { errors },
   } = useForm();
 
-  // --- Event Handler ---
   const handleAdSubmit = (formData) => {
-    // Find the full medicine object from the selected ID
     const selectedMedicine = sellerMedicines.find(
       (med) => med._id === formData.medicineId,
     );
@@ -28,23 +25,19 @@ const AskForAd = () => {
       return;
     }
 
-    // Construct the payload for the API
     const adPayload = {
       medicineId: selectedMedicine._id,
-      trackingId: selectedMedicine.trackingId,
       image: selectedMedicine.image,
       title: selectedMedicine.name,
       sellerEmail: user.email,
       sellerName: user.displayName,
     };
 
-    // Call the mutation from the hook
     submitAd(adPayload).then(() => {
       reset();
     });
   };
 
-  // --- Render Logic ---
   if (isLoading) {
     return (
       <div className="flex h-full w-full items-center justify-center">
@@ -113,62 +106,95 @@ const AskForAd = () => {
         <p className="mt-1 mb-6 text-gray-500">
           Track the status of your submitted advertisements.
         </p>
-        <div className="overflow-x-auto rounded-lg border border-gray-200">
-          <table className="table w-full">
-            <thead className="bg-gray-50 text-sm text-gray-700 uppercase">
-              <tr>
-                <th>
-                  <Image size={16} />
-                </th>
-                <th>Medicine Name</th>
-                <th className="text-center">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {submittedAds.length > 0 ? (
-                submittedAds.map((ad) => (
-                  <tr key={ad._id} className="hover:bg-gray-50">
-                    <td>
-                      <div className="avatar">
-                        <div className="mask h-12 w-12 mask-squircle">
-                          <img src={ad.image} alt={ad.title} />
+
+        {/* ✅ RESPONSIVE DISPLAY LOGIC */}
+        {submittedAds.length > 0 ? (
+          <div>
+            {/* Desktop Table (Visible on md screens and up) */}
+            <div className="hidden overflow-x-auto rounded-lg border border-gray-200 md:block">
+              <table className="table w-full">
+                <thead className="bg-gray-50 text-sm text-gray-700 uppercase">
+                  <tr>
+                    <th>
+                      <Image size={16} />
+                    </th>
+                    <th>Medicine Name</th>
+                    <th className="text-center">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {submittedAds.map((ad) => (
+                    <tr key={ad._id} className="hover:bg-gray-50">
+                      <td>
+                        <div className="avatar">
+                          <div className="mask h-12 w-12 mask-squircle">
+                            <img src={ad.image} alt={ad.title} />
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                    <td>
-                      <div className="font-bold">{ad.title}</div>
-                    </td>
-                    <td className="text-center">
+                      </td>
+                      <td>
+                        <div className="font-bold">{ad.title}</div>
+                      </td>
+                      <td className="text-center">
+                        {ad.isBanner ? (
+                          <span className="badge badge-outline badge-success">
+                            Live on Banner
+                          </span>
+                        ) : (
+                          <span className="badge badge-outline badge-warning">
+                            Pending Review
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Cards (Visible on screens smaller than md) */}
+            <div className="grid grid-cols-1 gap-4 md:hidden">
+              {submittedAds.map((ad) => (
+                <div
+                  key={ad._id}
+                  className="flex items-center gap-4 rounded-xl bg-gray-50 p-4 shadow-sm ring-1 ring-gray-200"
+                >
+                  <div className="avatar">
+                    <div className="w-16 rounded-lg">
+                      <img src={ad.image} alt={ad.title} />
+                    </div>
+                  </div>
+                  <div className="flex-1">
+                    <div className="font-bold text-gray-800">{ad.title}</div>
+                    <div className="mt-1">
                       {ad.isBanner ? (
-                        <span className="badge badge-outline badge-success">
+                        <span className="badge badge-sm badge-success">
                           Live on Banner
                         </span>
                       ) : (
-                        <span className="badge badge-outline badge-warning">
+                        <span className="badge badge-sm badge-warning">
                           Pending Review
                         </span>
                       )}
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="3" className="py-12 text-center">
-                    <div className="flex flex-col items-center justify-center gap-3">
-                      <ListChecks size={40} className="text-gray-400" />
-                      <h3 className="text-lg font-semibold text-gray-600">
-                        No Requests Submitted
-                      </h3>
-                      <p className="text-gray-500">
-                        Use the form above to request your first ad.
-                      </p>
                     </div>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="py-12 text-center">
+            <div className="flex flex-col items-center justify-center gap-3">
+              <ListChecks size={40} className="text-gray-400" />
+              <h3 className="text-lg font-semibold text-gray-600">
+                No Requests Submitted
+              </h3>
+              <p className="text-gray-500">
+                Use the form above to request your first ad.
+              </p>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
