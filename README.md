@@ -2,8 +2,7 @@
 
 Welcome to the frontend repository for **Cura**, a modern, multi-vendor e-commerce platform for medicines and healthcare products. This project was built with React, providing a fast, responsive, and intuitive user experience for customers, sellers, and administrators.
 
-**Live Site URL:** [https://cura-pharmacy-client.web.app/](https://cura-pharmacy-client.web.app/)
-
+**Live Site URL:** https://cura-dd26c.web.app/
 ---
 
 ## Key Features
